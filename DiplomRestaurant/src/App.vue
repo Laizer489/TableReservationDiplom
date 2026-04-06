@@ -12,7 +12,7 @@
         <button>Меню</button>
         <button>Столы</button>
         
-        <img>
+        <img alt="Restaurant Logo" width="50px" src="">
         
         <button>О ресторане</button>
         <button>Работа</button>
@@ -37,21 +37,20 @@
   .MainPanel {
     background-color: skyblue;
     height: 40px;
-    vertical-align:auto;
     display: flex;
     flex-direction: row;
     padding: 10px;
     justify-content: space-evenly;
     width: 100%;
-    left: 0px;
-    top: 0px;
-    position: absolute;
+    vertical-align: top;
+     /* Remove absolute positioning */
   }
 
   .MainPanel button {
     background-color: transparent;
     border: 0px;
     font-size: 18pt;
+    padding: 5px 10px; /* Add some padding to buttons */
   }
 
   .MainPanel button:hover {
