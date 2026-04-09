@@ -1,17 +1,74 @@
 <script setup>
+import {ref} from 'vue'
+    
+</script>
 
+<script>
+    const selected = ref("")
+    const tme = ref('')
+    const prs = ref()
+
+    const tbls = ref([
+        {text: 'стол 1', value: ["обычный", 2], props: {disabled: false}},
+        {text: 'стол 2', value: ["обычный", 4], props: {disabled: false}},
+        {text: 'стол 3', value: ["обычный", 6], props: {disabled: false}},
+        {text: 'стол 4', value: ["праздничный", 8], props: {disabled: false}},
+    ])
+
+    const tmes = ref([
+        {text: '8:00', value: '8:00'},
+        {text: '12:00', value: '12:00'},
+        {text: '16:00', value: '16:00'},
+        {text: '20:00', value: '20:00'},
+    ])
+
+    export default {
+        data() {
+            return {
+
+            }
+        },
+        methods: {
+            LogInLog(tblnum) {
+                console.log(tblnum[0]);
+                
+            },
+            DisableTableOption(person_number){
+                tbls.value.forEach((table) =>
+                {
+                    if (table.value[1] < person_number){
+                        table.props.disabled = true
+                    }
+                    else table.props.disabled = false
+                })
+            }
+        }
+    }
 </script>
 
 <template>
     <body>
         <p>Резервирование столов</p>
-        <img src="../../Resources/imgs/plan.png" alt="floo_plan_image">
-        <div class="table_div">    
-            <button class="table-1">1</button>
-            <button class="table-2">2</button>
-            <button class="table-3">3</button>
-            <button class="table-4">4</button>
-        </div>
+        
+        <label for="personinp">Ожидаемое кол-во человек</label>
+        <input type="number" @change="DisableTableOption(prs)" v-model.number="prs" id="personinp" class="person_number_input" name="personinp">
+        
+        <select v-model="selected" name="tableselect" class="table_select">
+            <option disabled value="">Пожалуйста, выберите стол</option>
+            <option v-for="option in tbls" :value="option.value" :disabled="option.props.disabled">
+                {{ option.text }}
+            </option>
+        </select>
+        
+        
+        <select name="time-chose" v-model="tme" id="time-chose">
+            <option v-for="option in tmes" :value="option.value">
+                {{ option.text }}
+            </option>
+        </select>
+        
+        <button @click="LogInLog(selected)">Зарезервировать</button>
+
     </body>
 </template>
 
@@ -20,7 +77,7 @@
     .table_div button{
         width: 100px;
         height: 40px;
-        font-family: 'Gill Sans', 'Gill Sans MT', Calibri, 'Trebuchet MS', sans-serif;
+        font-size: 14pt;
     }
 
     .table-1 {
@@ -45,6 +102,13 @@
         position: absolute;
         margin-top: -90px;
         margin-left: 860px;
+    }
+
+    .Reservation {
+        display: flex;
+        flex-direction: row;
+        justify-content: space-around;
+        padding: 10px 450px;
     }
 
 </style>
