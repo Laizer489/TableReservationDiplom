@@ -1,5 +1,49 @@
-<script>
+<script setup>
+import { onMounted, ref } from 'vue';
+import Modal_Authoriztion from '../Components/mondal_windows/Modal_Authoriztion.vue';
+import {VueCookies} from 'vue-cookies';
 
+onMounted(() => {
+    const points_label = document.getElementById('p-label');
+    label = points_label;
+    
+    const $cookies = inject<VueCookies>('$cookies');
+  });
+</script>
+
+<script>
+  const isVis = ref(false)
+
+  const visibOpt = ref({
+    isVisable: {
+      visibility: 'visible'
+    },
+    isHidden: {
+      visibility: 'hidden'
+    }
+  });
+
+  export default{
+      components: { Modal_Authoriztion },
+      data(){
+        return {
+          //user: user_model,
+          modalVisible: false,
+        }
+      },
+      methods: {
+        toggleModal() {
+          this.modalVisible = true;
+        },
+        setUserCookie(Customer) {
+          $cookies.set("Customer_id", Customer.id, '30d');
+          $cookies.set("Customer_name", Customer.name, '30d')
+          $cookies.set("Customer_phone", Customer.phone, '30d')
+          $cookies.set("Customer_points", Customer.points, '30d')
+        }
+
+      }
+  }
 </script>
 
 <template>
@@ -18,6 +62,13 @@
         <button>Работа</button>
         
       </div>
+      <button id="profile-icon" @click="toggleModal" title="Войти по телефону"></button>
+      <Modal_Authoriztion 
+              :show="modalVisible" 
+              @close="modalVisible = false" 
+              @success="handleSuccess"
+              />
+
       <p>underHeader</p>
     </header>
 

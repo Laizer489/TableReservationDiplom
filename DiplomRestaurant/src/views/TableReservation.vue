@@ -1,5 +1,6 @@
 <script setup>
 import {ref} from 'vue'
+import axios from 'axios'
     
 </script>
 
@@ -7,40 +8,62 @@ import {ref} from 'vue'
     const selected = ref("")
     const tme = ref('')
     const prs = ref()
-
-    const tbls = ref([
-        {text: 'стол 1', value: ["обычный", 2], props: {disabled: false}},
-        {text: 'стол 2', value: ["обычный", 4], props: {disabled: false}},
-        {text: 'стол 3', value: ["обычный", 6], props: {disabled: false}},
-        {text: 'стол 4', value: ["праздничный", 8], props: {disabled: false}},
-    ])
-
-    const tmes = ref([
-        {text: '8:00', value: '8:00'},
-        {text: '12:00', value: '12:00'},
-        {text: '16:00', value: '16:00'},
-        {text: '20:00', value: '20:00'},
-    ])
-
+        
+        // 3 часа максиму. выбор времени.
+    const tbls = ref([]);
     export default {
         data() {
             return {
-
+                tableList: [],
+                userList: [],
+                dishList: [],
+                // tbls: []
             }
+        },
+        mounted() {
+            this.fetchTables();
+
+            axios.get('https://localhost:7212/api/TableReservationMain/Получить пользователей')
+            .then(response => {
+                this.userList = response.data;
+            });
         },
         methods: {
             LogInLog(tblnum) {
-                console.log(tblnum[0]);
+                console.log(tblnum.tableId);
                 
             },
             DisableTableOption(person_number){
                 tbls.value.forEach((table) =>
                 {
-                    if (table.value[1] < person_number){
+                    if (table.value.tableCapacity < person_number){
                         table.props.disabled = true
                     }
                     else table.props.disabled = false
                 })
+            },
+            fetchTables() {
+                axios.get('https://localhost:7212/api/TableReservationMain/Получить столы')
+                    .then(response => {
+                    this.tableList = response.data; // Сохраняем сырые данные
+                    this.buildTableDictionary();   // Вызываем функцию для построения словаря
+                    })
+                    .catch(error => {
+                    console.error("Ошибка при получении данных о столах:", error);
+                });
+            },
+            buildTableDictionary() {
+            tbls.value = this.tableList.map(table => {
+                // Предполагаем, что в каждом объекте `table` есть свойство `number` для номера стола.
+                // Если номер стола находится в другом свойстве, замените `table.number` на нужное.
+                const tableNumber = table.tableId; // Или table.id, table.name и т.д.
+                return {
+                    text: `стол ${tableNumber}`, // Формируем строку для отображения
+                    value: table,                 // Сохраняем весь объект стола
+                    props: { disabled: false }    // Устанавливаем props, как требовалось
+                };
+            });
+            console.log("Построенный словарь столов:", this.tbls); // Для отладки
             }
         }
     }
@@ -60,12 +83,7 @@ import {ref} from 'vue'
             </option>
         </select>
         
-        
-        <select name="time-chose" v-model="tme" id="time-chose">
-            <option v-for="option in tmes" :value="option.value">
-                {{ option.text }}
-            </option>
-        </select>
+        <input type="time" placeholder="00:00" name="timeInput" id="timeInput" v-model="tme">
         
         <button @click="LogInLog(selected)">Зарезервировать</button>
 
