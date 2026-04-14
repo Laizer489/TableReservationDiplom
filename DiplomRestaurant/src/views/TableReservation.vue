@@ -8,25 +8,19 @@ import axios from 'axios'
     const selected = ref("")
     const tme = ref('')
     const prs = ref()
-        
+    const dte = ref('')
+
         // 3 часа максиму. выбор времени.
     const tbls = ref([]);
     export default {
         data() {
             return {
                 tableList: [],
-                userList: [],
-                dishList: [],
-                // tbls: []
             }
         },
         mounted() {
             this.fetchTables();
 
-            axios.get('https://localhost:7212/api/TableReservationMain/Получить пользователей')
-            .then(response => {
-                this.userList = response.data;
-            });
         },
         methods: {
             LogInLog(tblnum) {
@@ -42,6 +36,16 @@ import axios from 'axios'
                     else table.props.disabled = false
                 })
             },
+            newReservation(){
+                if (selected.value == '' || tme.value == '' || prs.value == ''|| dte.value =='')
+                axios.post('https://localhost:7212/api/TableReservationMain/Добавить бровь', {
+                    tableId: selected.value,
+                    startTime: tme.value,
+                    date: dte.value
+                })
+                .catch(error => console.error('Error adding User:', error));
+            },
+            
             fetchTables() {
                 axios.get('https://localhost:7212/api/TableReservationMain/Получить столы')
                     .then(response => {
@@ -54,17 +58,17 @@ import axios from 'axios'
             },
             buildTableDictionary() {
             tbls.value = this.tableList.map(table => {
-                // Предполагаем, что в каждом объекте `table` есть свойство `number` для номера стола.
-                // Если номер стола находится в другом свойстве, замените `table.number` на нужное.
-                const tableNumber = table.tableId; // Или table.id, table.name и т.д.
+                const tableNumber = table.tableId;
                 return {
-                    text: `стол ${tableNumber}`, // Формируем строку для отображения
-                    value: table,                 // Сохраняем весь объект стола
-                    props: { disabled: false }    // Устанавливаем props, как требовалось
+                    text: `стол ${tableNumber}`,
+                    value: table,
+                    props: { disabled: false }
                 };
             });
+
             console.log("Построенный словарь столов:", this.tbls); // Для отладки
-            }
+            },
+            
         }
     }
 </script>
@@ -84,8 +88,9 @@ import axios from 'axios'
         </select>
         
         <input type="time" placeholder="00:00" name="timeInput" id="timeInput" v-model="tme">
+        <input type="date" name="dateInput" id="dateInput" v-model="dte">
         
-        <button @click="LogInLog(selected)">Зарезервировать</button>
+        <button @click="newReservation">Зарезервировать</button>
 
     </body>
 </template>
@@ -96,30 +101,6 @@ import axios from 'axios'
         width: 100px;
         height: 40px;
         font-size: 14pt;
-    }
-
-    .table-1 {
-        position: absolute;
-        margin-top: -535px;
-        margin-left: 100px;
-    }
-
-    .table-2 {
-        position: absolute;
-        margin-top: -290px;
-        margin-left: 100px;
-    }
-
-    .table-3 {
-        position: absolute;
-        margin-top: -90px;
-        margin-left: 625px;
-    }
-
-    .table-4 {
-        position: absolute;
-        margin-top: -90px;
-        margin-left: 860px;
     }
 
     .Reservation {

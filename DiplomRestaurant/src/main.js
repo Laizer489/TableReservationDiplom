@@ -2,16 +2,26 @@ import { compile, createApp } from 'vue'
 import App from './App.vue'
 import Catalog from './views/MainCatalog.vue'
 import Reservation from './views/TableReservation.vue'
-// import List from './views/List.vue'
+import AdminPage from './views/AdminPage.vue'
 // import Profile from './views/UserProfile.vue'
 import VueCookies from 'vue-cookies';
 // import router from './router'
 import { createRouter, createWebHistory } from 'vue-router';
+import TableManagement from './views/TableManagement.vue'
+import UserManagement from './views/UserManagement.vue'
+import MenuManagement from './views/MenuManagement.vue'
+import ReservationManagement from './views/ReservationManagement.vue'
 
 const routes = [
     { path: '/', redirect: "/Catalog"},
     { path: '/Catalog', component: Catalog},
-    { path: '/TableReservation', component: Reservation}
+    { path: '/TableReservation', component: Reservation},
+    { path: '/AdminPage', component: AdminPage, children: [
+        { path: '/AdminPage/TableManagement', component: TableManagement},
+        { path: '/AdminPage/UserManagement', component: UserManagement},
+        { path: '/AdminPage/MenuManagement', component: MenuManagement},
+        { path: '/AdminPage/ReservationManagement', component: ReservationManagement}
+    ]}
 ];
 
 const router = createRouter({

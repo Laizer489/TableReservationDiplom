@@ -1,12 +1,10 @@
 <script setup>
-import { onMounted, ref } from 'vue';
+import { inject, onMounted, ref } from 'vue';
 import Modal_Authoriztion from '../Components/mondal_windows/Modal_Authoriztion.vue';
-import {VueCookies} from 'vue-cookies';
+import {VueCookies} from 'vue-cookies'
+import { user_model } from '../Models/user_model';
 
-onMounted(() => {
-    const points_label = document.getElementById('p-label');
-    label = points_label;
-    
+onMounted(() => {   
     const $cookies = inject<VueCookies>('$cookies');
   });
 </script>
@@ -27,7 +25,7 @@ onMounted(() => {
       components: { Modal_Authoriztion },
       data(){
         return {
-          //user: user_model,
+          user: user_model,
           modalVisible: false,
         }
       },
@@ -36,10 +34,19 @@ onMounted(() => {
           this.modalVisible = true;
         },
         setUserCookie(Customer) {
-          $cookies.set("Customer_id", Customer.id, '30d');
-          $cookies.set("Customer_name", Customer.name, '30d')
-          $cookies.set("Customer_phone", Customer.phone, '30d')
-          $cookies.set("Customer_points", Customer.points, '30d')
+          $cookies.set("user_id", Customer.UserId, '30d');
+          $cookies.set("user_name", Customer.UserName, '30d');
+          $cookies.set("user_phone", Customer.UserPhone, '30d');
+          $cookies.set("user_role", Customer.UserRoleId, '30d');
+          $cookies.set("user_surname", Customer.UserSurname, '30d');
+          $cookies.set("user_patronomic", Customer.UserPatronomic, '30d');
+          $cookies.set("user_email", Customer.UserMail, '30d');
+        },
+        handleSuccess(data) {
+          console.log(data.UserName)
+          this.modalVisible = false;
+          this.setUserCookie(data)
+          alert("Добро пожаловть, " + data.UserName)
         }
 
       }
@@ -52,14 +59,13 @@ onMounted(() => {
 
     <header class="NavPanel" >
       <div class="MainPanel">
-        
-        <button>Меню</button>
-        <button>Столы</button>
+        <RouterLink to="/Catalog">Меню</RouterLink>
+        <RouterLink to="/TableReservation">Столы</RouterLink>
         
         <img alt="Restaurant Logo" width="50px" src="">
         
-        <button>О ресторане</button>
-        <button>Работа</button>
+        <RouterLink>О ресторане</RouterLink>
+        <RouterLink>Работа</RouterLink>
         
       </div>
       <button id="profile-icon" @click="toggleModal" title="Войти по телефону"></button>
@@ -94,17 +100,18 @@ onMounted(() => {
     justify-content: space-evenly;
     width: 100%;
     vertical-align: top;
-     /* Remove absolute positioning */
   }
 
-  .MainPanel button {
+  .MainPanel a  {
     background-color: transparent;
     border: 0px;
     font-size: 18pt;
-    padding: 5px 10px; /* Add some padding to buttons */
+    padding: 5px 10px;
+    text-decoration: none;
+    color: black;
   }
 
-  .MainPanel button:hover {
+  .MainPanel a:hover {
     color: red;
     -webkit-text-stroke: 0.5px black;
     font-weight: bold;
