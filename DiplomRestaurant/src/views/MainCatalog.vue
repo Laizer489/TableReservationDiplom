@@ -1,12 +1,13 @@
+vue
 <script setup>
 import {ref} from 'vue'
 import axios from 'axios'
+import Item_Card from '../../Components/Item_Card.vue'; // Import the ItemCard component
 </script>
 
 <script>
-    const dishes = ref([]);
-
-    export default {
+export default {
+        components: {Item_Card}, // Register the ItemCard Component
         data() {
             return{
                 dishList: [],
@@ -20,7 +21,6 @@ import axios from 'axios'
                 axios.get('https://localhost:7212/api/FoodReservation/Все блюда')
                     .then(response => {
                     this.dishList = response.data;
-                    dishes.value = this.dishList;
                     })
                     .catch(error => {
                     console.error("Ошибка при получении данных о блюдах:", error);
@@ -32,14 +32,8 @@ import axios from 'axios'
 
 <template>
     <body class="Catalog">
-        <p>Des was here</p>
-        <button>asd</button>
+        <div v-for="dish in dishList" :key="dish.id">
+            <Item_Card :dish="dish"/>  <!-- Pass the single dish object -->
+        </div>
     </body>
 </template>
-
-<style>
-    .Catalog p {
-        color: red;
-        background-color: aqua;
-    }
-</style>
