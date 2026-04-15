@@ -1,24 +1,29 @@
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted, inject } from 'vue';
 import axios from 'axios';
-import Cookies from js-cookie; // Assuming you've installed vue-cookies
+import { VueCookies} from 'vue-cookies';
+
+onMounted(() => {   
+    const $cookies = inject<VueCookies>('$cookies');
+});
 </script>
 
 <script>
+    const userName = ref('');
+    const userSurname = ref('');
+    const userPatronomic = ref('');
+    const userPhone = ref('');
+    const userMail = ref('');
+    const userPassword = ref('');
+
+    const errorMessage = ref('');
+    const successMessage = ref('');
+    const loading = ref(false);
 export default {
     data() {
-        const userName = ref('');
-        const userSurname = ref('');
-        const userPatronomic = ref('');
-        const userPhone = ref('');
-        const userMail = ref('');
-        const userPassword = ref('');
         
         const showRegistrationModal = ref(false);
         
-        const errorMessage = ref('');
-        const successMessage = ref('');
-        const loading = ref(false); // Add a loading state for better UX.
         
         // Basic validation
         const isFormValid = computed(() => {
@@ -34,24 +39,25 @@ export default {
             return emailRegex.test(email);
         },
         async registerUser() {
-            loading.value = true;
-            errorMessage.value = ''; // Clear previous errors
+            errorMessage.value = '';
             
             try {
-                const response = await axios.post('/api/registration', { // Replace '/api/registration' with your actual API endpoint
-                User_Name: userName.value,
-                User_Surname: userSurname.value,
-                User_Patronomic: userPatronomic.value,
-                
-                User_Phone: userPhone.value,
-                User_Mail: userMail.value,
-                User_Password: userPassword.value
+                const response = await axios.post('https://localhost:7212/api/TableReservationMain/Регистрация пользователя', {
+                userName: userName.value,
+                userSurname: userSurname.value,
+                userPatronomic: userPatronomic.value,
+                userPhone: userPhone.value,
+                userMail: userMail.value,
+                userPassword: userPassword.value,
+                userRoleId: 1
             });
+
+            const data = response.data;
             
-            if (response.data.success) {
-                Cookies.set('user_id', response.data.user_id);  // Store the user ID in a cookie
+            if (data != null) {
+                this.$cookies.set('user_id', response.data.UserId);
                 successMessage.value = 'Регистрация прошла успешно!';
-                clearFields();
+                this.clearFields();
             } else {
                 errorMessage.value = response.data.message || "Произошла ошибка при регистрации.";
             }
@@ -60,7 +66,7 @@ export default {
             console.error("Registration Error:", error);
             errorMessage.value = "Ошибка сервера";
         } finally{
-            loading.value = false; // Set loading to false whether success or failure.
+            loading.value = false;
         }
     },
     toggleRegistrationModal(){
@@ -80,7 +86,7 @@ export default {
 </script>
 
 <template>
-    <div class="modal-overlay" v-if="showRegistrationModal">
+    <div class="modal-overlay">
         <div class="modal">
             <button class="close-btn" @click="toggleRegistrationModal()">X</button>
             <h2>Регистрация</h2>
@@ -91,7 +97,7 @@ export default {
             <input type="text" placeholder="Email" v-model="userMail">
             <input type="password" placeholder="Пароль" v-model="userPassword">
 
-            <button :disabled="!isFormValid || loading" @click="registerUser">Зарегистрироваться</button>
+            <button @click="registerUser">Зарегистрироваться</button>
 
             <p v-if="errorMessage" :class="{ error: errorMessage }">{{ errorMessage }}</p>
             <p v-if="successMessage" :class="{ success: successMessage }">{{ successMessage }}</p>
@@ -100,7 +106,6 @@ export default {
 </template>
 
 <style scoped>
-/* Стили остаются в основном прежними */
     .modal-overlay {
     position: fixed;
     inset: 0;
@@ -122,8 +127,8 @@ export default {
 
     .close-btn {
     position: absolute;
-    top: 9px; /* Adjusted for a bit better visual alignment */
-    right: 10px; /* Adjusted for closer proximity to the corner */
+    top: 9px; 
+    right: -150px;
     font-size: 22px;
     background: transparent;
     border: none;
@@ -131,12 +136,12 @@ export default {
     color: #666;
     }
 
-    input[type="text"], /* Общий стиль для инпутов */
+    input[type="text"], 
     input[type="password"] {
 
     width: 100%;
     padding: 9px;
-    margin: 15px 0 10px; /* Немного уменьшен нижний отступ для первого инпута, чтобы дать место второму */
+    margin: 15px 0 10px;
     font-size: 16px;
     border: 1px solid #ccc;
     border-radius: 4px;
@@ -144,14 +149,14 @@ export default {
 
     button {
     width: 100%;
-    background-color: #28a745; /* Или другой цвет, подходящий для кнопки логина */
+    background-color: #28a745;
     color: white;
     font-size: 16px;
     padding: 10px 0;
     border: none;
     border-radius: 4px;
     cursor: pointer;
-    margin-top: 15px; /* Добавлен отступ сверху для кнопки */
+    margin-top: 15px;
     }
 
     button:disabled {

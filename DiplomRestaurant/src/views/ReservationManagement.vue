@@ -16,58 +16,112 @@ import axios from 'axios';
     });
   },
   methods: {
-    // Fetch all existing reservations from the API
     fetchReservations() {
-      axios.get('https://localhost:7212/api/TableReservationMain/Получить брони') // Replace with your actual endpoint
+      axios.get('https://localhost:7212/api/TableReservationMain/Получить брони')
       .then(response => {
         reservations.value = response.data;
       })
       .catch(error => console.error('Error fetching reservations:', error));
     },
     
-    // Delete a reservation via API
+   
     deleteReservation(reservationId) {
-      axios.delete(`https://localhost:7212/api/TableReservationMain/Удалить бронь?id=${reservationId}`) // Replace with your actual endpoint
+      axios.delete(`https://localhost:7212/api/TableReservationMain/Удалить бронь?id=${reservationId}`)
       .then(() => {
         this.fetchReservations();
       })
       .catch(error => console.error('Error deleting reservation:', error));
     },
     
-    // Helper function to get customer name by ID (you may need to adjust based on data structure)
     getCustomerName(customerId){
-      // Assuming you have an endpoint for getting customer details
-      // You might need to fetch more info about the customer if just id is available
-      return "Customer #" + customerId; // placeholder - replace with actual name retrieval logic
+
+      return "Customer #" + customerId;
     }
   }
 };
 </script>
 
 <template>
-  <div>
-    <h2>Reservation Management</h2>
+  <div class="reservations-section">
+    <h2>Менеджер брони</h2>
 
-    <!-- Existing Reservations List -->
-    <h3>Existing Reservations</h3>
-    <ul>
-      <li v-for="reservation in reservations" :key="reservation.id">
-        {{ reservation.ReservationId }}: Customer {{ getCustomerName(reservation.ReservationUserId) }}, Table {{ reservation.ReservationTableId }} , Time: {{ reservation.ReservationStartTime }}
-        <button @click="deleteReservation(reservation.ReservationId)">Delete</button>
-      </li>
-    </ul>
+    <div class="reservations-list">
+      <h3>Все резервации</h3>
+      <ul>
+        <li v-for="reservation in reservations" :key="reservation.id">
+          <span>
+            {{ reservation.ReservationId }}: {{ getCustomerName(reservation.ReservationUserId) }}, Стол {{ reservation.ReservationTableId }} , Время: {{ reservation.ReservationStartTime }}
+          </span>
+          <button @click="deleteReservation(reservation.ReservationId)">Удалить</button>
+        </li>
+      </ul>
+    </div>
   </div>
 </template>
 
+
 <style scoped>
-ul {
+h2 {
+  text-align: center;
+  margin-bottom: 25px;
+  color: #444;
+}
+
+.reservations-section {
+  margin-bottom: 30px;
+  padding: 20px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background-color: #fff;
+}
+
+.reservations-section h3 {
+  margin-top: 0;
+  margin-bottom: 20px;
+  color: #555;
+  border-bottom: 1px solid #eee;
+  padding-bottom: 10px;
+}
+
+.reservations-list ul {
   list-style: none;
   padding: 0;
 }
-li {
-  margin-bottom: 5px;
+
+.reservations-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px;
+  margin-bottom: 8px;
+  border: 1px solid #eee;
+  border-radius: 4px;
+  background-color: #fdfdfd;
+  transition: box-shadow 0.2s ease;
 }
-button{
-  margin-left: 10px;
+
+.reservations-list li:hover {
+  box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+}
+
+.reservations-list li span {
+  flex-grow: 1;
+  margin-right: 15px;
+  color: #333;
+}
+
+.reservations-list button {
+  padding: 8px 15px;
+  background-color: #dc3545;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+  flex-shrink: 0;
+}
+
+.reservations-list button:hover {
+  background-color: #c82333;
 }
 </style>

@@ -11,23 +11,21 @@ import axios from 'axios';
     const newDishPrice = ref(0);
     const selectedDishtypeId = ref();
     const newImageName = ref('');
-    const dishTypes = ref([]); // To hold list of dishtypes from API
+    const dishTypes = ref([]);
 
 
     onMounted(() => {
       fetchDishTypes();
     });
 
-    // Fetch available Dishtypes from the API
     function fetchDishTypes() {
-      axios.get('/api/dishtypes') // Replace with your actual endpoint for dishtypes
+      axios.get('/api/dishtypes')
         .then(response => {
           dishTypes.value = response.data;
         })
         .catch(error => console.error('Error fetching dishtypes:', error));
     }
 
-    // Add a new dish to the database via API
     function addDish() {
       if (newDishName.value && newDishPrice.value && selectedDishtypeId.value && newImageName.value) {
         axios.post('/api/dishes', { 
@@ -37,14 +35,13 @@ import axios from 'axios';
             imageName: newImageName.value
         })
         .then(() => {
-           console.log("New Dish Added!"); // Or trigger redraw existing dishes if needed.
-           clearDishForm();   // Clear form inputs
+           console.log("New Dish Added!");
+           clearDishForm();
         })
         .catch(error => console.error('Error adding Dish:', error));
       }
     }
 
-     //Clear input fields after addition
     function clearDishForm(){
        newDishName.value = '';
        newDishPrice.value = 0;
@@ -68,39 +65,99 @@ import axios from 'axios';
 </script>
 
 <template>
-  <div>
-    <h2>Menu Management</h2>
+  <div class="menu-section">
+    <h2>Менеджер меню</h2>
 
-    <!-- Add New Dish -->
-    <h3>Add New Dish</h3>
-    <label for="name">Name:</label>
-    <input type="text" id="name" v-model="newDishName">
+    <h3>Добавить блюдо</h3>
+    <div class="add-dish-form">
+      <label for="name">Название:</label>
+      <input type="text" id="name" v-model="newDishName">
 
-    <label for="price">Price:</label>
-    <input type="number" id="price" v-model="newDishPrice">
+      <label for="price">Цена:</label>
+      <input type="number" id="price" v-model="newDishPrice">
 
-    <label for="dishtype">Dish Type:</label>
-    <select id="dishtype" v-model="selectedDishtypeId">
-      <option :value="type.id" v-for="type in dishTypes" :key="type.id">{{ type.name }}</option>
-    </select>
+      <label for="dishtype">Тип блюда:</label>
+      <select id="dishtype" v-model="selectedDishtypeId">
+        <option disabled value="">Выберите тип блюда</option>
+        <option :value="type.id" v-for="type in dishTypes" :key="type.id">{{ type.name }}</option>
+      </select>
 
-    <label for="imageName">Image Name:</label>
-    <input type="text" id="imageName" v-model="newImageName">
+      <label for="imageName">Название фотографии:</label>
+      <input type="text" id="imageName" v-model="newImageName">
 
-    <button @click="addDish">Add Dish</button>
-
+      <button @click="addDish">Добавить блюдо</button>
     </div>
+  </div>
 </template>
 
 <style scoped>
-label{
-  display: block;
-  margin-bottom: 5px;
+h2 {
+  text-align: center;
+  margin-bottom: 25px;
+  color: #444;
 }
-input[type="number"]{
-  width: 70px;
+
+.menu-section {
+  margin-bottom: 30px;
+  padding: 20px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background-color: #fff;
 }
-select{
-  padding: 5px;
+
+.menu-section h3 {
+  margin-top: 0;
+  margin-bottom: 20px;
+  color: #555;
+  border-bottom: 1px solid #eee;
+  padding-bottom: 10px;
+}
+
+.add-dish-form {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 15px;
+  align-items: center;
+}
+
+.add-dish-form label {
+  font-weight: bold;
+  color: #666;
+  text-align: right; 
+  padding-right: 10px; 
+}
+
+.add-dish-form input[type="text"],
+.add-dish-form input[type="number"],
+.add-dish-form input[type="email"], 
+.add-dish-form input[type="tel"],  
+.add-dish-form input[type="password"],
+.add-dish-form select {
+  padding: 10px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  width: 100%;
+}
+
+.add-dish-form input[type="number"] {
+  width: auto;
+  min-width: 80px;
+}
+
+.add-dish-form button {
+  grid-column: 1 / -1;
+  margin-top: 20px;
+  padding: 12px 25px;
+  background-color: #007bff;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 16px;
+  transition: background-color 0.3s ease;
+}
+
+.add-dish-form button:hover {
+  background-color: #0056b3;
 }
 </style>

@@ -6,6 +6,7 @@ import AdminPage from './views/AdminPage.vue'
 // import Profile from './views/UserProfile.vue'
 import VueCookies from 'vue-cookies';
 // import router from './router'
+import RegistrationPage from '../Components/mondal_windows/Modal_Registration.vue'
 import { createRouter, createWebHistory } from 'vue-router';
 import TableManagement from './views/TableManagement.vue'
 import UserManagement from './views/UserManagement.vue'
@@ -21,7 +22,8 @@ const routes = [
         { path: '/AdminPage/UserManagement', component: UserManagement},
         { path: '/AdminPage/MenuManagement', component: MenuManagement},
         { path: '/AdminPage/ReservationManagement', component: ReservationManagement}
-    ]}
+    ]},
+    { path: '/RegistrationPage', component: RegistrationPage}
 ];
 
 const router = createRouter({

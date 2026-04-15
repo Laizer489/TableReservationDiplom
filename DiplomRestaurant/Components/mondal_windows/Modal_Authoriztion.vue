@@ -18,11 +18,14 @@ export default {
       loading: false,
     }
   },
-  emits: ['close', 'success'],
+  emits: ['close', 'success', 'register'],
   methods: {
     closeModal() {
       this.clearState();
       this.$emit('close');
+    },
+    RegistWindow(){
+      this.$emit('register')
     },
     clearState() {
       this.loginOrEmail = ''; 
@@ -63,7 +66,7 @@ export default {
         }
       } catch (e) {
         this.error = true;
-        this.message = 'Ошибка при попытке авторизации. Попробуйте позже.';
+        this.message = 'Неверный логин/почта или пароль.';
         console.error('Login error:', e);
       } finally {
         this.loading = false;
@@ -95,6 +98,7 @@ export default {
         <button @click="sendLoginCredentials" :disabled="loading">
             {{ loading ? 'Вход...' : 'Войти' }}
         </button>
+        <p @click="RegistWindow">Нет аккаунта</p>
         <p :class="{ error: error, success: success }">{{ message }}</p>
       </div>
     </div>
@@ -103,7 +107,6 @@ export default {
 
 
 <style scoped>
-    /* Стили остаются в основном прежними */
     .modal-overlay {
     position: fixed;
     inset: 0;
@@ -124,32 +127,32 @@ export default {
     .close-btn {
     position: absolute;
     top: 12px;
-    right: -150px; /* Возможно, стоит уменьшить, чтобы кнопка была ближе */
+    right: -150px; 
     font-size: 22px;
     background: transparent;
     border: none;
     cursor: pointer;
     color: #666;
     }
-    input[type="text"], /* Общий стиль для инпутов */
+    input[type="text"],
     input[type="password"] {
     width: 100%;
     padding: 9px;
-    margin: 15px 0 10px; /* Немного уменьшен нижний отступ для первого инпута, чтобы дать место второму */
+    margin: 15px 0 10px;
     font-size: 16px;
     border: 1px solid #ccc;
     border-radius: 4px;
     }
     button {
     width: 100%;
-    background-color: #28a745; /* Или другой цвет, подходящий для кнопки логина */
+    background-color: #28a745;
     color: white;
     font-size: 16px;
     padding: 10px 0;
     border: none;
     border-radius: 4px;
     cursor: pointer;
-    margin-top: 15px; /* Добавлен отступ сверху для кнопки */
+    margin-top: 15px;
     }
     button:disabled {
     background-color: #6c757d;
