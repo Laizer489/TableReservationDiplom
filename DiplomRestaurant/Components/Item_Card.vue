@@ -1,4 +1,3 @@
-
 <script setup>
 import { defineProps } from 'vue';
 
@@ -16,7 +15,7 @@ const props = defineProps({
 
 <template>
     <div class="item-card">
-        <img v-if="dish.DishPhoto" :src="dish.DishPhoto" alt="Dish Photo" class="dish-photo">
+        <img v-if="dish.DishPhoto" :src="`../Resources/imgs/${dish.DishPhoto}`" alt="Dish Photo" class="dish-photo">
         <div class="item-details">
             <h3 class="dish-name">{{ dish.DishName }}</h3>
             <p class="dish-price">Цена: Р{{ dish.DishPrice }}</p>

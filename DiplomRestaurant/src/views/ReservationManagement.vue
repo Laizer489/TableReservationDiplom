@@ -5,37 +5,52 @@ import axios from 'axios';
 </script>
 
 <script>
-  const reservations = ref([]);
-    export default {
-      name: 'ReservationManagement',
-      data() 
-      {
-
-    onMounted(() => {
-      this.fetchReservations();
-    });
+const reservations = ref([]); // ref для реактивности
+export default {
+  name: 'ReservationManagement',
+  data() {
+    return {
+      reservations: [],
+    };
+  },
+  mounted() {
+    this.fetchReservations();
   },
   methods: {
     fetchReservations() {
-      axios.get('https://localhost:7212/api/TableReservationMain/Получить брони')
-      .then(response => {
-        reservations.value = response.data;
-      })
-      .catch(error => console.error('Error fetching reservations:', error));
-    },
-    
-   
-    deleteReservation(reservationId) {
-      axios.delete(`https://localhost:7212/api/TableReservationMain/Удалить бронь?id=${reservationId}`)
-      .then(() => {
-        this.fetchReservations();
-      })
-      .catch(error => console.error('Error deleting reservation:', error));
-    },
-    
-    getCustomerName(customerId){
+      axios.get('https://localhost:7212/api/Reservation/Получить брони')
+        .then(response => {
+          const allReservations = response.data;
+          const today = new Date();
+          today.setHours(0, 0, 0, 0); // Обнуляем время для сравнения с началом дня
 
-      return "Customer #" + customerId;
+          const nextWeek = new Date(today);
+          nextWeek.setDate(today.getDate() + 7); // Следующая неделя
+
+          // Фильтруем бронирования:
+          // 1. Начинаются сегодня или позже.
+          // 2. Не позднее, чем через 7 дней от сегодня.
+          reservations.value = allReservations.filter(reservation => {
+            const reservationDate = new Date(reservation.ReservationDate);
+            return reservationDate >= today && reservationDate < nextWeek;
+          });
+        })
+        .catch(error => console.error('Ошибка получения бронирований:', error));
+    },
+    confirmReservation(reservationId, stautsName = "Подтверждён") {
+      axios.put(`https://localhost:7212/api/Reservation/Обновление статуса?id=${reservationId}&status=${stautsName}`) // Предполагается, что это PUT запрос для обновления статуса
+        .then(() => {
+          this.fetchReservations(); // Обновляем список после подтверждения
+        })
+        .catch(error => console.error('Ошибка подтверждения бронирования:', error));
+    },
+    
+    getCustomerName(customerId) {
+      return "Клиент #" + customerId;
+    },
+    formatDateTime(dateTimeString) {
+        const options = { year: 'numeric', month: '2-digit', day: '2-digit'};
+        return new Date(dateTimeString).toLocaleString('ru-RU', options);
     }
   }
 };
@@ -43,18 +58,24 @@ import axios from 'axios';
 
 <template>
   <div class="reservations-section">
-    <h2>Менеджер брони</h2>
+    <h2>Менеджер бронирований</h2>
 
     <div class="reservations-list">
-      <h3>Все резервации</h3>
-      <ul>
-        <li v-for="reservation in reservations" :key="reservation.id">
+      <h3>Бронирования на следующую неделю</h3>
+      <ul v-if="reservations.length > 0">
+        <li v-for="reservation in reservations" :key="reservation.ReservationId">
           <span>
-            {{ reservation.ReservationId }}: {{ getCustomerName(reservation.ReservationUserId) }}, Стол {{ reservation.ReservationTableId }} , Время: {{ reservation.ReservationStartTime }}
+            ID: {{ reservation.ReservationId }},
+            {{ getCustomerName(reservation.ReservationUserId) }},
+            Стол №{{ reservation.ReservationTableId }},
+            Время: {{ formatDateTime(reservation.ReservationDate) }}, {{ reservation.ReservationStartTime }}-{{ reservation.ReservatoinEndTime }}
+            Статус: {{ reservation.ReservationStatus }}
           </span>
-          <button @click="deleteReservation(reservation.ReservationId)">Удалить</button>
+          <!-- Кнопка "Подтвердить" -->
+          <button @click="confirmReservation(reservation.ReservationId)">Подтвердить</button>
         </li>
       </ul>
+      <p v-else>Нет бронирований на следующую неделю.</p>
     </div>
   </div>
 </template>
@@ -110,9 +131,10 @@ h2 {
   color: #333;
 }
 
+/* Стиль для кнопки "Подтвердить" */
 .reservations-list button {
   padding: 8px 15px;
-  background-color: #dc3545;
+  background-color: #28a745; /* Зеленый цвет для подтверждения */
   color: white;
   border: none;
   border-radius: 4px;
@@ -122,6 +144,6 @@ h2 {
 }
 
 .reservations-list button:hover {
-  background-color: #c82333;
+  background-color: #218838; /* Более темный зеленый при наведении */
 }
 </style>

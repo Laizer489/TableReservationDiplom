@@ -9,6 +9,7 @@ import axios from 'axios';
     const newTableCapacity = ref();
     const selectedTableType = ref();
     const tableTypes = ref([]);
+    const tablePlace = ref("");
     export default {
         name: 'TableManagement',
         data() {
@@ -34,10 +35,11 @@ import axios from 'axios';
             .catch(error => console.error('Error fetching table types:', error));
         },
         addTable() {
-            if (newTableCapacity.value && selectedTableType.value) {
+            if (newTableCapacity.value && selectedTableType.value && tablePlace.value) {
                 axios.post('https://localhost:7212/api/TableReservationMain/Новый стол', { 
-                    table_capacity: newTableCapacity.value, 
-                    tableTypeId: selectedTableType.value 
+                    tableCapacity: newTableCapacity.value, 
+                    tableTypeId: selectedTableType.value,
+                    tablePlace: tablePlace.value,
                 })
                 .then(() => {
                 this.fetchTables();  // Refresh table list after adding successfully
@@ -77,6 +79,8 @@ import axios from 'axios';
           <option disabled value="">Выберите тип</option> <!-- Добавлена опция по умолчанию -->
           <option :value="type.TypeId"  v-for="type in tableTypes" :key="type.TypeId">{{ type.TypeName }}</option>
         </select>
+        <label for="tablePlace">Место:</label>
+        <input type="text" id="tablePlace" v-model="tablePlace">
 
         <button @click="addTable">Добавить стол</button>
       </div>
@@ -126,7 +130,7 @@ h2 {
 /* Форма добавления таблицы */
 .add-table-form {
   display: grid;
-  grid-template-columns: auto 1fr auto; /* Авто, 1fr, Авто для выравнивания */
+  grid-template-columns: auto 1fr; /* Авто, 1fr, Авто для выравнивания */
   gap: 15px; /* Расстояние между элементами */
   align-items: center; /*Вертикальное выравнивание */
 }
@@ -141,7 +145,18 @@ h2 {
   padding: 10px;
   border: 1px solid #ccc;
   border-radius: 4px;
-  width: 100%; /* Занимает всю доступную ширину */
+  width: 90%;
+}
+
+.add-table-form select {
+  width: 93%;
+}
+
+.add-table-form input[type="text"]{
+  padding: 10px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  width: 90%; /* Занимает всю доступную ширину */
 }
 
 .add-table-form button {

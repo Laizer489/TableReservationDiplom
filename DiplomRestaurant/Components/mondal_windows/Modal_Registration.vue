@@ -2,13 +2,17 @@
 import { ref, computed, onMounted, inject } from 'vue';
 import axios from 'axios';
 import { VueCookies} from 'vue-cookies';
+import {useRouter } from 'vue-router';
 
 onMounted(() => {   
+    
     const $cookies = inject<VueCookies>('$cookies');
 });
 </script>
 
 <script>
+    const router = useRouter();
+
     const userName = ref('');
     const userSurname = ref('');
     const userPatronomic = ref('');
@@ -41,8 +45,11 @@ export default {
         async registerUser() {
             errorMessage.value = '';
             
-            try {
-                const response = await axios.post('https://localhost:7212/api/TableReservationMain/Регистрация пользователя', {
+            if (userName.value && userSurname.value && userPhone.value && userMail.value && userPassword.value){
+
+                
+                try {
+                    const response = await axios.post('https://localhost:7212/api/User/Регистрация пользователя', {
                 userName: userName.value,
                 userSurname: userSurname.value,
                 userPatronomic: userPatronomic.value,
@@ -51,7 +58,7 @@ export default {
                 userPassword: userPassword.value,
                 userRoleId: 1
             });
-
+            
             const data = response.data;
             
             if (data != null) {
@@ -68,10 +75,16 @@ export default {
         } finally{
             loading.value = false;
         }
+        }
+        else {
+            alert("Заполните все обязательные поля");
+        }
     },
     toggleRegistrationModal(){
-        showRegistrationModal.value = !showRegistrationModal.value;
+        this.$router.push("\Catalog")
+
     },
+    
     clearFields() {
         userName.value = '';
         userSurname.value = '';
@@ -88,7 +101,7 @@ export default {
 <template>
     <div class="modal-overlay">
         <div class="modal">
-            <button class="close-btn" @click="toggleRegistrationModal()">X</button>
+            <button class="close-btn"  @click="toggleRegistrationModal()">X</button>
             <h2>Регистрация</h2>
             <input type="text" placeholder="Имя пользователя" v-model="userName">
             <input type="text" placeholder="Фамилия" v-model="userSurname">

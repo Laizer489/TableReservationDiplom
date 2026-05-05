@@ -6,10 +6,12 @@ import cookies from 'vue-cookies';
 </script>
 
 <script>
-    const selected = ref("") //selected table id
-    const tme = ref('') // time
-    const prs = ref() // person quantity
-    const dte = ref('') // date
+    const selected = ref(""); //selected table id
+    const tme = ref(''); // time
+    const prs = ref(); // person quantity
+    const dte = ref(''); // date
+
+    const pne = ref('') // phone
 
         // 3 часа максиму. выбор времени.
     const tbls = ref([]);
@@ -17,7 +19,9 @@ import cookies from 'vue-cookies';
         data() {
             return {
                 tableList: [],
-                unavailableMessage: ''
+                unavailableMessage: '',
+                tableDictionary: {},
+                messageColor: '',
             }
         },
         mounted() {
@@ -37,13 +41,27 @@ import cookies from 'vue-cookies';
                     else table.props.disabled = false
                 })
             },
+            async getType(typeId){
+              try {
+                const response = await axios.get(`https://localhost:7212/api/TableReservationMain/Получить тип по идентификатору?id=${typeId}`);
+                const data = response.data;
+                const name = data.TypeName;
+                return name;
+              } 
+              catch (e) {
+                   console.error("Ошибка при получении Типа стола:", e);}
+            },
            async newReservation(){
-                if (selected.value == '' || tme.value == '' || prs.value == ''|| dte.value =='') {
+                if (selected.value == '' || tme.value == '' || prs.value == ''|| dte.value =='', pne.value == '') {
+                    this.messageColor = "red";
                     this.unavailableMessage = ('Пожалуйста, заполните все поля');
                     return;
                 }
 
                 const userId = cookies.get('user_id');
+                if (userId == null){
+                  userId = ''
+                }
 
                 let reservationTime = new Date(`${dte.value} ${tme.value}`);
 
@@ -60,58 +78,69 @@ import cookies from 'vue-cookies';
                        isAvailable = false;
                    }
                 });
-
+                let endsTime = new Date(`${dte.value} ${tme.value}`);
+                endsTime.setHours(endsTime.getHours() + 3);
+                
 
                 if (!isAvailable) {
+                    this.messageColor = "red";
                     this.unavailableMessage = "Этот стол будет использоваться в это время.";
                     return;
                 }
 
-                axios.post('https://localhost:7212/api/TableReservationMain/Добавить бронь', {
+                axios.post('https://localhost:7212/api/Reservation/Добавить бронь', {
                     tableId: selected.value.tableId,
                     userId: userId,
                     startTime: tme.value,
                     date: dte.value,
-                    peoples: prs.value
+                    peoples: prs.value,
+                    endTime: `${endsTime.getHours()}:${endsTime.getMinutes()}`,
+                    status: "В ожидании"
                 })
                 .then(() => {
+                  this.messageColor = 'green'
                     this.unavailableMessage = "Бронирование успешно!";
                 })
                 .catch(error => console.error('Error adding User:', error));
             },
-
             async fetchExistingReservations(tableId, date){
                 try{
-                   const response  = await axios.get(`https://localhost:7212/api/TableReservationMain/Получить бронь по дате и времени?tableId=${tableId.tableId}&date=${date}`);
+                   const response  = await axios.get(`https://localhost:7212/api/Reservation/Получить бронь по дате и времени?tableId=${tableId.tableId}&date=${date}`);
                     return response.data;
                  } catch (e) {
                    console.error("Ошибка при получении списка резерваций:", e);
                    return [];
               }
              },
-            fetchTables() {
-                axios.get('https://localhost:7212/api/TableReservationMain/Получить столы')
-                    .then(response => {
+            async fetchTables() {
+              try
+              {
+                const response = await axios.get('https://localhost:7212/api/TableReservationMain/Получить столы'); // Замените URL на ваш реальный
                     this.tableList = response.data;
-                    this.buildTableDictionary(); 
-                    })
-                    .catch(error => {
-                    console.error("Ошибка при получении данных о столах:", error);
-                });
+                    await this.buildTableDictionary();
+                    console.log("Словарь построен:", this.tableDictionary)
+             }
+              catch (e){
+                console.error("Ошибка при получении данных о столах:", error);
+                
+              }
             },
             buildTableDictionary() {
-            tbls.value = this.tableList.map(table => {
-                const tableNumber = table.tableId;
-                return {
-                    text: `стол ${tableNumber}`,
-                    value: table,
-                    props: { disabled: false }
-                };
-            });
+              tbls.value = this.tableList.map(table => {
+                  const tableNumber = table.tableId;
+                  const tablePersons = table.tableCapacity;
+                  const tableType = table.tableTypeId;
+                  const typeNmae = this.getType(tableType);
+                  const tablePlce = table.tablePlace;
+                  return {
+                      text: `стол ${tableNumber}, Место: ${tablePlce}, до ${tablePersons} персон`,
+                      value: table,
+                      props: { disabled: false }
+                  };
+              });
 
-            console.log("Построенный словарь столов:", this.tbls);
+              console.log("Построенный словарь столов:", this.tbls);
             },
-
         }
     }
 </script>
@@ -173,6 +202,17 @@ import cookies from 'vue-cookies';
         id="dateInput"
         v-model="dte"
         class="form-input"
+      />
+    </div>
+
+    <div class="form-group">
+      <label for="phoneInput">Введите телефон</label>
+      <input
+      type="phone"
+      name="phoneInput"
+      id="phoneInput"
+      v-model="pne"
+      class="form-input"
       />
     </div>
 
@@ -258,7 +298,7 @@ import cookies from 'vue-cookies';
 }
 
 .error-message {
-  color: #dc3545;
+  color: v-bind(messageColor);
   margin-top: 15px;
   font-size: 14px;
   text-align: center;

@@ -24,7 +24,7 @@ import axios from 'axios';
   methods:{
 
     fetchUsers() {
-      axios.get('https://localhost:7212/api/TableReservationMain/Получить пользователей')
+      axios.get('https://localhost:7212/api/User/Получить пользователей')
       .then(response => {
         users.value = response.data;
       })
@@ -41,7 +41,7 @@ import axios from 'axios';
       
       addUser() {
         if (newUserName.value && newUserSurname.value && newUserEmail.value && newUserPassword.value && selectedRoleId.value) {
-          axios.post('https://localhost:7212/api/TableReservationMain/Новый пользователь', { 
+          axios.post('https://localhost:7212/api/User/Новый пользователь', { 
             name: newUserName.value,
             surname: newUserSurname.value,
             patronomic: newUserPatronymic.value,
@@ -59,7 +59,7 @@ import axios from 'axios';
       },
       
       deleteUser(userId) {
-        axios.delete(`https://localhost:7212/api/TableReservationMain/Удалить пользователя?id=${userId}`) 
+        axios.delete(`https://localhost:7212/api/User/Удалить пользователя?id=${userId}`) 
         .then(() => {
           this.fetchUsers();
         })
@@ -68,7 +68,7 @@ import axios from 'axios';
       
       getRoleName(roleId){
         const role = roles.value.find((r) => r.RoleId === roleId);
-        return role ? role.RoleName : "Unknown";
+        return role ? role.RoleName : "Неизвестный";
       },
       
       clearUserForm(){

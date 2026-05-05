@@ -49,7 +49,7 @@ export default {
       this.loading = true;
 
       try {
-        const response = await axios.post('https://localhost:7212/api/TableReservationMain/Авторизация пользователя', {
+        const response = await axios.post('https://localhost:7212/api/User/Авторизация пользователя', {
           nameEmail: this.loginOrEmail,
           password: this.password 
         });

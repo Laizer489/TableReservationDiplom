@@ -14,6 +14,8 @@ onMounted(() => {
 </script>
 
 <script>
+  const router = useRouter();
+
   const isVis = ref(false)
 
   const visibOpt = ref({
@@ -36,13 +38,19 @@ onMounted(() => {
       },
       methods: {
         toggleModal() {
-          if (this,this.showRegistration != true){
-            this.modalVisible = true;
+          if (!this.$cookies.get("user_id")){
+
+            if (this,this.showRegistration != true){
+              this.modalVisible = true;
+            }
+            else {
+              this.showRegistration = true;
+            }
+            this.showRegistration = false; 
           }
           else {
-            this.showRegistration = true;
+            this.$router.push('/Profile')
           }
-            this.showRegistration = false; 
         },
         setUserCookie(Customer) {
           $cookies.set("user_id", Customer.UserId, '30d');
@@ -76,7 +84,7 @@ onMounted(() => {
       <div class="MainPanel">
         <RouterLink to="/Catalog">Меню</RouterLink>
         <RouterLink to="/TableReservation">Столы</RouterLink>
-        <img alt="Restaurant Logo" src="">
+        <img alt="Restaurant Logo" src="../Resources/imgs/logo.png">
         <RouterLink to="">О ресторане</RouterLink>
         <RouterLink to="AdminPage">Работа</RouterLink>
       </div>
@@ -90,8 +98,6 @@ onMounted(() => {
       <RegistrationModal
                 :show="modalVisible && showRegistration"
                 @close="modalVisible = false" />
-
-      <p>underHeader</p>
     </header>
 
     <div class="content">
