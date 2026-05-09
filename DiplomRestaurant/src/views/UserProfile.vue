@@ -20,6 +20,21 @@ const userId = ref($cookies.get('user_id'));
 // Base API URL for easier maintenance
 const API_BASE = 'https://localhost:7212/api';
 
+const payReservation = async (reservationId) => {
+  try {
+    // We send 'Оплачен' as the new status
+    await axios.put(`https://localhost:7212/api/Reservation/Обновление статуса?id=${reservationId}&status=Оплачен`);
+    
+    alert('Оплата прошла успешно!');
+    
+    // CRITICAL: We must refresh the history so the button disappears 
+    // and the status changes to "Оплачен"
+    await fetchReservationHistory(); 
+  } catch (error) {
+    console.error('Ошибка при оплате:', error);
+  }
+};
+
 const fetchUserData = async () => {
   try {
     const response = await axios.get(`${API_BASE}/User/Получить пользователя по ID?id=${userId.value}`);
@@ -34,8 +49,12 @@ const fetchReservationHistory = async () => {
   errorReservations.value = null;
   try {
     const response = await axios.get(`${API_BASE}/Reservation/Получить бронь пользователя?userId=${userId.value}`);
+
+    const activeReservations = response.data.filter(res => 
+      res.ReservationStatus !== 'Отменён'
+    );
     // Map to add index as reservationNumber
-    reservations.value = response.data.map((res, index) => ({
+    reservations.value = activeReservations.map((res, index) => ({
       ...res,
       reservationNumber: index + 1
     }));
@@ -45,15 +64,13 @@ const fetchReservationHistory = async () => {
   } finally {
     loadingReservations.value = false;
   }
-  // Refresh the list after any change
-  // fetchReservationHistory(); 
 };
 
 const handleCancelReservation = async (reservationId) => {
   try {
-    await axios.delete(`${API_BASE}/Reservation/Удалить бронь?id=${reservationId}`);
+    await axios.put(`${API_BASE}/Reservation/Обновление статуса?id=${reservationId}&status=Отменён`);
     alert('Бронирование успешно отменено!');
-    await fetchReservationHistory(); // Refresh list
+    await fetchReservationHistory();
   } catch (error) {
     console.error('Error cancelling reservation:', error);
     alert(`Ошибка отмены бронирования: ${error.response?.data?.message || error.message}`);
@@ -99,6 +116,7 @@ onMounted(() => {
       v-else
       :reservations="reservations"
       @cancel-reservation="handleCancelReservation"
+      @pay-reservation="payReservation"
     />
   </div>
 </template>

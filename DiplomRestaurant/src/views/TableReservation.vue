@@ -1,17 +1,17 @@
-vue
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue';
 import axios from 'axios';
 import cookies from 'vue-cookies';
 
 // --- Reactive State (Composition API) ---
+const reservationIdsToPay = ref([]); // Holds IDs for the payment loop
 const prs = ref(0);
 const tme = ref('');
 const dte = ref('');
 const pne = ref('');
-const selected = ref(""); // Stores the table object
+
+const selected = ref([]); 
 const tableList = ref([]);
-const tbls = ref([]); // The list used for the dropdown
 const unavailableMessage = ref('');
 const messageColor = ref('black');
 
@@ -29,6 +29,11 @@ const availableTables = computed(() => {
 });
 
 // --- Methods ---
+
+const clearMessage = () => {
+    unavailableMessage.value = '';
+    messageColor.value = 'black';
+};
 
 const getType = async (typeId) => {
     try {
@@ -51,9 +56,33 @@ const fetchTables = async () => {
 };
 // We use a watcher to automatically trigger the filter whenever 'prs' changes
 watch(prs, (newVal) => {
-    selected.value = ""; 
+    selected.value = []; 
     // Resetting selected to "" ensures the dropdown goes back to "Пожалуйста, выберите стол"
 });
+
+const preventBadPaste = (e) => {
+  const clipboardData = e.clipboardData || window.clipboardData;
+  const pastedData = clipboardData.getData('Text');
+
+  // If the pasted string contains anything other than digits, block it
+  if (!/^\d+$/.test(pastedData)) {
+    e.preventDefault();
+  }
+};
+
+const validateInput = (e) => {
+  // Replace anything that isn't a digit (use [^0-9.] if you want decimals)
+  const cleanValue = e.target.value.replace(/[^0-9]/g, '');
+  if (e.target.value !== cleanValue) {
+    e.target.value = cleanValue;
+  }
+}
+const handleKeyDown = (e) => {
+  // Prevent symbols: '-', '+', 'e', '.', and ','
+  if (['-', '+', 'e', '.', ','].includes(e.key)) {
+    e.preventDefault();
+  }
+};
 
 const fetchExistingReservations = async (tableId, date) => {
     try {
@@ -67,93 +96,122 @@ const fetchExistingReservations = async (tableId, date) => {
 
 const newReservation = async () => {
     // Validation
-    if (!selected.value || !tme.value || !prs.value || !dte.value || !pne.value) {
+    if (selected.value.length === 0 || !tme.value || !prs.value || !dte.value || !pne.value) {
         messageColor.value = "red";
-        unavailableMessage.value = 'Пожалуйста, заполните все поля';
+        unavailableMessage.value = 'Пожалуйста, заполните все поля и выберите хотя бы один стол';
         return;
     }
 
-    let userId = cookies.get('user_id') || '';
+    let userId = cookies.get('user_id') || 0;
 
-    // Check availability logic
+    // Check availability for ALL selected tables
     const reservationTime = new Date(`${dte.value} ${tme.value}`);
-    const existingReservations = await fetchExistingReservations(selected.value.tableId, dte.value);
+    
+    for (const tableObj of selected.value) {
+        const existingReservations = await fetchExistingReservations(tableObj.tableId, dte.value);
+        
+        for (const res of existingReservations) {
+            let existingEndTime = new Date(`${dte.value} ${res.ReservationStartTime}`);
+            existingEndTime.setHours(existingEndTime.getHours() + 3);
 
-    let isAvailable = true;
-    for (const res of existingReservations) {
-        let existingEndTime = new Date(`${dte.value} ${res.ReservationStartTime}`);
-        existingEndTime.setHours(existingEndTime.getHours() + 3); // Add 3 hours duration
-
-        // If the requested time falls within an existing booking window
-        if (reservationTime < existingEndTime) {
-            isAvailable = false;
-            break;
+            if (reservationTime < existingEndTime) {
+                messageColor.value = "red";
+                unavailableMessage.value = `Стол ${tableObj.tableId} уже занят на это время.`;
+                return; // Stop execution if any table is unavailable
+            }
         }
     }
 
-    if (!isAvailable) {
-        messageColor.value = "red";
-        unavailableMessage.value = "Этот стол будет использоваться в это время.";
-        return;
-    }
-
-    // Prepare End Time for API (Assuming 3 hour slot)
-    let endsTime = new Date(`${dte.value} ${tme.value}`);
-    endsTime.setHours(endsTime.getHours() + 3);
-    const formattedEndTime = `${endsTime.getHours().toString().padStart(2, '0')}:${endsTime.getMinutes().toString().padStart(2, '0')}`;
+    reservationIdsToPay.value = [];
+    messageColor.value = 'black';
+    unavailableMessage.value = "Обработка бронирования...";
 
     try {
-        // IMPORTANT: We capture the response from the API
-        const response = await axios.post('https://localhost:7212/api/Reservation/Добавить бронь', {
-            tableId: selected.value.tableId,
-            userId: cookies.get('user_id') || '',
-            startTime: tme.value,
-            date: dte.value,
-            peoples: prs.value,
-            endTime: formattedEndTime,
-            status: "Не оплачен",
-            phone: pne.value
-        });
+        let endsTime = new Date(`${dte.value} ${tme.value}`);
+        endsTime.setHours(endsTime.getHours() + 3);
+        const formattedEndTime = `${endsTime.getHours().toString().padStart(2, '0')}:${endsTime.getMinutes().toString().padStart(2, '0')}`;
 
-        const reservationId = response.data.reservationId;
+        // IMPORTANT: We capture the response from the API
+         const reservationPromises = selected.value.map(tableObj => {
+            return axios.post('https://localhost:7212/api/Reservation/Добавить бронь', {
+                tableId: tableObj.tableId,
+                userId: cookies.get('user_id') || 35,
+                startTime: tme.value,
+                date: dte.value,
+                peoples: prs.value,
+                endTime: formattedEndTime,
+                status: "Не оплачен",
+                phone: pne.value
+            });
+        });
+        
+        const responses = await Promise.all(reservationPromises);
+
+        reservationIdsToPay.value = responses.map(res => res.data.reservationId);
 
         messageColor.value = 'green';
-        unavailableMessage.value = "Бронирование успешно!";
+        unavailableMessage.value = `Успешно забронировано столов: ${reservationIdsToPay.value.length}. Желаете оплатить?`;
 
         lastReservationId.value = reservationId;
         showPaymentModal.value = true;
-        // Reset form
-        prs.value = 0;
-        tme.value = '';
-        dte.value = '';
-        pne.value = '';
+
+        resetForm();
     } catch (error) {
-        console.error('Error adding Reservation:', error);
+        console.error('Error adding Reservations:', error);
         messageColor.value = 'red';
-        unavailableMessage.value = "Ошибка при сохранении брони.";
+        unavailableMessage.value = "Ошибка при создании одной или нескольких броней.";
     }
+    finally {
+        isProcessingPayment = false
+    }
+};
+const resetForm = () => {
+    prs.value = 0;
+    tme.value = '';
+    dte.value = '';
+    pne.value = '';
+    selected.value = [];
 };
 
 // --- NEW PAYMENT FUNCTION ---
 const processPayment = async () => {
     isProcessingPayment.value = true;
+    messageColor.value = 'black';
+    
     try {
-        // The URL format you requested: /api/Reservation/Обновление статуса?id={id}&{statusName}
-        // Note: I am assuming the status name in the query string is 'Оплачен'
-        const statusName = 'Оплачен';
-        const url = `https://localhost:7212/api/Reservation/Обновление статуса?id=${lastReservationId.value}&status=${statusName}`;
-        
-        await axios.put(url);
+        // We iterate through all IDs in our 'reservationIdsToPay' list
+        // We use Promise.all so all payment requests happen at once
+        const paymentPromises = reservationIdsToPay.value.map(id => {
+            const statusName = 'Оплачен';
+            const url = `https://localhost:7212/api/Reservation/Обновление статуса?id=${id}&status=${statusName}`;
+            return axios.put(url);
+        });
+
+        await Promise.all(paymentPromises);
 
         messageColor.value = 'green';
-        unavailableMessage.value = "Оплата прошла успешно! Стол забронирован.";
-        showPaymentModal.value = false; // Close modal on success
+        unavailableMessage.value = "Все оплаты прошли успешно! Столы забронированы.";
+        showPaymentModal.value = false;
+        reservationIdsToPay.value = []; // Clear after success
     } catch (error) {
         console.error("Payment Error:", error);
-        alert("Ошибка при проведении оплаты.");
+        messageColor.value = 'red';
+        unavailableMessage.value = "Ошибка при проведении одной из оплат.";
     } finally {
         isProcessingPayment.value = false;
     }
+};
+
+const toggleTable = (tableObj) => {
+    const index = selected.value.findIndex(item => item.tableId === tableObj.tableId);
+    if (index > -1) {
+        // If already selected, remove it (deselect)
+        selected.value.splice(index, 1);
+    } else {
+        // If not selected, add it (select)
+        selected.value.push(tableObj);
+    }
+    clearMessage();
 };
 
 const closePaymentModal = () => {
@@ -167,80 +225,76 @@ onMounted(() => {
 </script>
 
 <template>
- <div class="reservation-form-container">
-    <p class="form-title">Резервирование столов</p>
+ <div class="reservation-form-tally">
+    <div class="reservation-form-container">
+        <p class="form-title">Бронирование столов</p>
 
-    <div class="form-group">
-      <label for="personinp">Ожидаемое кол-во человек</label>
-      <input
-        type="number"
-        v-model.number="prs"
-        id="personinp"
-        class="form-input"
-        placeholder="Введите количество"
-      />
+        <div class="form-group">
+          <label for="personinp">Количество человек</label>
+          <input type="number" v-model.number="prs" @input="clearMessage; validateInput" @paste="preventBadPaste" @keydown="handleKeyDown" min="0" id="personinp" class="form-input" placeholder="0"/>
+        </div>
+
+        <!-- NEW: TABLE SELECTION GRID -->
+        <div class="table-selection-container">
+            <label class="selection-label">Выберите стол(а):</label>
+            <div class="tables-grid">
+                <div 
+                    v-for="option in availableTables" 
+                    :key="option.value.tableId"
+                    class="table-card"
+                    :class="{ 'is-selected': selected.some(s => s.tableId == option.value.tableId) }"
+                    @click="toggleTable(option.value)"
+                >
+                    <span class="table-number">🪑 {{ option.text }}</span>
+                    <span class="table-status">Доступен</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-group">
+          <label for="timeInput">Выберите время</label>
+          <input type="time" id="timeInput" v-model="tme" @input="clearMessage" class="form-input" />
+        </div>
+
+        <div class="form-group">
+          <label for="dateInput">Выберите дату</label>
+          <input type="date" id="dateInput" v-model="dte" @input="clearMessage" class="form-input" />
+        </div>
+
+        <div class="form-group">
+          <length for="phoneInput">Телефон</length>
+          <input type="tel" id="phoneInput" v-model="pne" @input="clearMessage" class="form-input" />
+        </div>
+
+        <button @click="newReservation" class="submit-button" :disabled="selected.length === 0">
+            Зарезервировать ({{ selected.length }} шт.)
+        </button>
+
+        <p :style="{ color: messageColor }" class="error-message">
+            {{ unavailableMessage }}
+        </p>
+      </div>
     </div>
-
-    <div class="form-group">
-      <label for="tableselect">Выберите стол</label>
-      <!-- We loop through 'availableTables' instead of 'tbls' -->
-      <select
-        v-model="selected"
-        name="tableselect"
-        id="tableselect"
-        class="form-select"
-      >
-        <option disabled value="">Пожалуйста, выберите стол</option>
-        <option
-          v-for="option in availableTables"
-          :key="option.value.tableId"
-          :value="option.value"
-        >
-          {{ option.text }}
-        </option>
-      </select>
-    </div>
-
-    <div class="form-group">
-      <label for="timeInput">Выберите время</label>
-      <input type="time" id="timeInput" v-model="tme" class="form-input" />
-    </div>
-
-    <div class="form/group">
-      <label for="dateInput">Выберите дату</label>
-      <input type="date" id="dateInput" v-model="dte" class="form-input" />
-    </div>
-
-    <div class="form-group">
-      <label for="phoneInput">Введите телефон</label>
-      <input type="tel" id="phoneInput" v-model="pne" class="form-input" />
-    </div>
-
-    <button @click="newReservation" class="submit-button">Зарезервировать</button>
-
-    <!-- Using v-bind for dynamic color -->
-    <p :style="{ color: messageColor }" class="error-message">
-        {{ unavailableMessage }}
-    </p>
-  </div>
 
  
     <!-- MODAL OVERLAY -->
     <div v-if="showPaymentModal" class="modal-overlay">
-        <div class="modal-content">
-            <h3>Подтверждение оплаты</h3>
-            <p>Вы забронировали стол на {{ dte }}.<br> Желаете оплатить бронь сейчас?</p>
-            
-            <div class="modal-actions">
-                <button @click="closePaymentModal" class="btn-secondary" :disabled="isProcessingPayment">
-                    Закрыть
-                </button>
-                <button @click="processPayment" class="btn-pay" :disabled="isProcessingPayment">
-                    {{ isProcessingPayment ? 'Оплата...' : 'Оплатить стол' }}
-                </button>
-            </div>
+    <div class="modal-content">
+        <h3>Подтверждение оплаты</h3>
+        <!-- Updated text to show the number of tables -->
+        <p>Вы забронировали столов: {{ reservationIdsToPay.length }}<br> 
+        Желаете оплатить бронь сейчас?</p>
+        
+        <div class="modal-actions">
+            <button @click="closePaymentModal" class="btn-secondary" :disabled="isProcessingPayment">
+                Закрыть
+            </button>
+            <button @click="processPayment" class="btn-pay" :disabled="isProcessingPayment">
+                {{ isProcessingPayment ? 'Оплата...' : 'Оплатить все столы' }}
+            </button>
         </div>
     </div>
+</div>
 </template>
 
 <style scoped>
@@ -393,6 +447,84 @@ onMounted(() => {
 button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+.table-selection-container {
+    width: 100%;
+    margin-bottom: 20px;
+    text-align: left;
+}
+
+.selection-label {
+    display: block;
+    font-size: 14px;
+    color: #666;
+    margin-bottom: 8px;
+    font-weight: bold;
+}
+
+/* The Grid Layout */
+.tables-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr); /* 3 columns of tables */
+    gap: 10px;
+    background: #f8f9fa;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid #ddd;
+}
+
+/* The Individual Table Card */
+.table-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 5px;
+    background: white;
+    border: 2px solid #eee;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    user-select: none; /* Prevents text highlighting while clicking */
+}
+
+.table-number {
+    font-weight: bold;
+    font-size: 14px;
+}
+
+.table-status {
+    font-size: 10px;
+    color: #28a745;
+    text-transform: uppercase;
+}
+
+/* When a user clicks/selects a table */
+.table-card.is-selected {
+    background-color: #007bff;
+    border-color: #0056b3;
+    color: white;
+    transform: scale(1.05);
+    box-shadow: 0 4px 8px rgba(0, 123, 255, 0.3);
+}
+
+.table-card.is-selected .table-status {
+    color: #e0e0e0;
+}
+
+/* Disable button if no table selected */
+.submit-button:disabled {
+    background-color: #ccc;
+    cursor: not-allowed;
+    opacity: 0.7;
+}
+
+/* Small responsive tweak */
+@media (max-width: 350px) {
+    .tables-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
 }
 </style>
 

@@ -1,45 +1,69 @@
-<script>
-export default {
-  name: 'ReservationItem',
-  props: {
-    reservation: {
-      type: Object,
-      required: true
-    }
-  },
-  computed: {
-    canCancelBeDisabled() {
-      const allowedStatusesToCancel = ['В ожидании']; // Только "В ожидании" можно отменить
-      return !allowedStatusesToCancel.includes(this.reservation.ReservationStatus);
-    }
-  },
-  methods: {
-    cancelReservation() {
-      if (!this.canCancelBeDisabled) {
-        this.$emit('cancel', this.reservation.ReservationId);
-      }
-    }
+<script setup>
+import { computed } from 'vue';
+
+// Define props
+const props = defineProps({
+  reservation: {
+    type: Object,
+    required: true
   }
+});
+
+// Define emits
+const emit = defineEmits(['cancel', 'pay']);
+
+// Logic for disabling the button
+const isCancelDisabled = computed(() => {
+  const allowedStatusesToCancel = ['Не оплачен', 'Оплачен'];
+  return !allowedStatusesToCancel.includes(props.reservation.ReservationStatus);
+});
+
+const isUnpaid = computed(() => {
+  return props.reservation.ReservationStatus === 'Не оплачен';
+});
+
+const handleCancel = () => {
+  emit('cancel', props.reservation.ReservationId);
 };
+
+const handlePay = () => {
+  emit('pay', props.reservation.ReservationId)
+}
 </script>
 
 <template>
   <div class="reservation-item">
     <h4>Бронирование №{{ reservation.reservationNumber }}</h4>
     <p><strong>Столик:</strong> {{ reservation.ReservationTableId }}</p>
-    <p><strong>Тип столика:</strong> {{ reservation.Reservation_TableType || 'Не указан' }}</p> <!-- Предполагается, что тип столика может быть в данных -->
+    <p><strong>Тип столика:</strong> {{ reservation.Reservation_TableType || 'Не указан' }}</p>
     <p><strong>Кол-во человек:</strong> {{ reservation.ReservationPersons }}</p>
     <p><strong>Дата:</strong> {{ reservation.ReservationDate }}</p>
     <p><strong>Время:</strong> {{ reservation.ReservationStartTime }} - {{ reservation.ReservatoinEndTime }}</p>
-    <p><strong>Статус:</strong> {{ reservation.ReservationStatus }}</p>
+    <p><strong>Статус:</strong> 
+      <span :class="['status', reservation.ReservationStatus.toLowerCase()]">
+        {{ reservation.ReservationStatus }}
+      </span>
+    </p>
+    
+    <div class="actions">
+      <!-- Cancel Button -->
+      <button
+        @click="handleCancel"
+        :disabled="isCancelDisabled"
+        :class="{ 'disabled-button': isCancelDisabled, 'btn-cancel': true }"
+      >
+        Отменить
+      </button>
 
-    <button
-      @click="cancelReservation"
-      :disabled="canCancelBeDisabled"
-      :class="{ 'disabled-button': canCancelBeDisabled }"
-    >
-      Отменить бронирование
-    </button>
+      <!-- Pay Button: Only shows if status is 'Не оплачен' -->
+      <button
+        v-if="isUnpaid"
+        @click="handlePay"
+        class="btn-pay"
+      >
+        Оплатить столик
+      </button>
+    </div>
   </div>
 </template>
 
@@ -76,7 +100,40 @@ button:disabled {
   background-color: #ccc;
   cursor: not-allowed;
 }
-.disabled-button {
-  opacity: 0.6;
+.status.в.ожидании { color: orange; }
+.status.подтверждена { color: green; }
+.status.отменена { color: red; }
+
+.actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.btn-pay {
+  background-color: #2ecc71; /* Green color for payment */
+  color: white;
+  border: none;
+  padding: 8px 15px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+}
+
+.btn-pay:hover {
+  background-color: #27ae60;
+}
+
+.btn-cancel {
+  background-color: #e74c3c;
+}
+
+.status.не.оплачен {
+  color: #e67e22; /* Orange for unpaid */
+  font-weight: bold;
+}
+
+.status.оплачен {
+  color: #27ae60; /* Green for paid */
 }
 </style>
