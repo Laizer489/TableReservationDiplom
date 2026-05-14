@@ -1,40 +1,31 @@
 vue
 <script setup>
-import {ref} from 'vue'
+import { ref, onMounted } from 'vue'
 import axios from 'axios'
 import Item_Card from '../../Components/Item_Card.vue';
-</script>
 
-<script>
-export default {
-        components: {Item_Card},
-        data() {
-            return{
-                dishList: [],
-            }
-        },
-        mounted() {
-            this.fetchDishes();
-        },
-        methods: {
-            fetchDishes(){
-                axios.get('https://localhost:7212/api/FoodReservation/Все блюда')
-                    .then(response => {
-                    this.dishList = response.data;
-                    })
-                    .catch(error => {
-                    console.error("Ошибка при получении данных о блюдах:", error);
-                });
-            }
-        }
+const dishList = ref([]);
+
+const fetchDishes = async () => {
+    try {
+        const response = await axios.get('https://localhost:7212/api/FoodReservation/Все блюда');
+        dishList.value = response.data;
+    } catch (error) {
+        console.error("Ошибка при получении данных о блюдах:", error);
     }
+};
+
+onMounted(() => {
+    fetchDishes();
+});
 </script>
 
 <template>
   <div class="catalog-page-wrapper"> 
     <h1 class="catalog-title">Наше Меню</h1> 
     <div class="catalog-container">
-      <div v-for="dish in dishList" :key="dish.id" class="catalog-item"> 
+      <!-- Using v-for with the ref-based dishList -->
+      <div v-for="dish in dish ke" :key="dish.id" class="catalog-item"> 
         <Item_Card :dish="dish"/>
       </div>
     </div>

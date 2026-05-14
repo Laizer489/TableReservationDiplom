@@ -14,10 +14,24 @@ const formattedDate = computed(() => {
   return date.toLocaleString('ru-RU', { 
     day: 'numeric', 
     month: 'long', 
-    hour: '2-digit', 
-    minute: '2-digit' 
+    // hour: '2-digit', 
+    // minute: '2-digit' 
   });
 });
+const formattedTime = computed(() => {
+  const time = props.reservation.ReservationStartTime;
+  const [hours, minutes, seconds] = time.split(':');
+  const timed =  new Date();
+  timed.setHours(hours, minutes, seconds)
+
+  const formated = new Intl.DateTimeFormat('ru-RU', {
+    hour: 'numeric',
+    minute: 'numeric',
+    hour12: false
+  }).format(timed)
+  return formated
+  
+})
 </script>
 
 <template>
@@ -26,7 +40,7 @@ const formattedDate = computed(() => {
     <div class="reminder-content">
       <p class="reminder-text">
         <strong>Напоминание:</strong> У вас запланировано бронирование на 
-        <span class="date-highlight">{{ formattedDate }}</span>
+        <span class="date-highlight">{{ formattedDate }} {{ formattedTime }}</span>
       </p>
       <p class="reminder-subtext">Не забудьте подтвердить детали, если это необходимо.</p>
     </div>

@@ -5,30 +5,52 @@ import cookies from 'vue-cookies';
 
 // --- Reactive State (Composition API) ---
 const reservationIdsToPay = ref([]); // Holds IDs for the payment loop
-const prs = ref(0);
-const tme = ref('');
-const dte = ref('');
-const pne = ref('');
+const prs = ref(0); // Person number
+const tme = ref(''); // time
+const dte = ref(''); // date
+const pne = ref(''); // phone number
 
-const selected = ref([]); 
-const tableList = ref([]);
-const unavailableMessage = ref('');
-const messageColor = ref('black');
+const selected = ref([]); // list of selected tables
+const tableList = ref([]); // list of tables
+const unavailableMessage = ref(''); // message
+const messageColor = ref('black'); // color of the message
 
-// --- NEW STATE FOR MODAL ---
+// --- MODAL STATES ---
 const showPaymentModal = ref(false);
 const lastReservationId = ref(null);
 const isProcessingPayment = ref(false);
 
+// --- Methods ---
 const availableTables = computed(() => {
-    return tableList.value.map(table => ({
-        text: `стол ${table.tableId}, Место: ${table.tablePlace}, до ${table.tableCapacity} персон`,
-        value: table,
-        capacity: table.tableCapacity
-    })).filter(option => option.capacity >= prs.value); 
+    // 1. Find the largest table capacity we have in our list
+    const maxTableCapacity = tableList.value.length > 0 
+        ? Math.max(...tableList.value.map(t => t.tableCapacity)) 
+        : 0;
+
+    return tableList.value
+        .map(table => ({
+            text: `стол ${table.tableId}, Место: ${table.tablePlace}, до ${table.tableCapacity} персон`,
+            value: table,
+            capacity: table.tableCapacity
+        }))
+        .filter(option => {
+            // If user enters 0 or empty, show nothing or all (your choice)
+            if (prs.value <= 0) return false;
+
+            // IF the request is SMALLER than or EQUAL to the biggest table:
+            // Only show tables that can fit the request exactly (the old way)
+            if (prs.value <= maxTableCapacity) {
+                return option.capacity >= prs.value && option.capacity <= (prs.value + 2);
+            } 
+            
+            // IF the request is LARGER than the biggest table (The "Big Group" Mode):
+            // Show ALL tables so the user can start adding them up!
+            else {
+                return true; 
+            }
+        });
 });
 
-// --- Methods ---
 
 const clearMessage = () => {
     unavailableMessage.value = '';
@@ -48,7 +70,6 @@ const getType = async (typeId) => {
 const fetchTables = async () => {
     try {
         const response = await axios.get('https://localhost:7212/api/TableReservationMain/Получить столы');
-        // We just store the raw data. We don't need a separate 'tbls' ref anymore.
         tableList.value = response.data;
     } catch (e) {
         console.error("Ошибка при получении данных о столах:", e);
@@ -56,8 +77,7 @@ const fetchTables = async () => {
 };
 // We use a watcher to automatically trigger the filter whenever 'prs' changes
 watch(prs, (newVal) => {
-    selected.value = []; 
-    // Resetting selected to "" ensures the dropdown goes back to "Пожалуйста, выберите стол"
+    selected.value = [];
 });
 
 const preventBadPaste = (e) => {
@@ -102,7 +122,21 @@ const newReservation = async () => {
         return;
     }
 
-    let userId = cookies.get('user_id') || 0;
+    const totalCapacitySelected = selected.value.reduce((sum, table) => sum + table.tableCapacity, 0);
+
+    // 1. Validation: Check if user provided enough people to justify the table count
+    if (prs.value > 0 && totalCapacitySelected < prs.value) {
+        messageColor.value = 'red';
+        unavailableMessage.value = `Вы выбрали столы, но их суммарная вместимость (${totalCapacitySelected}) меньше количества человек (${prs.value}). Добавьте еще столы!`;
+        return;
+    }
+
+    // 2. Basic validation (same as before)
+    if (selected.value.length === 0 || !tme.value || !dte.value || !pne.value) {
+        messageColor.value = "red";
+        unavailableMessage.value = 'Пожалуйста, выберите все необходимые столы и заполните данные!';
+        return;
+    }
 
     // Check availability for ALL selected tables
     const reservationTime = new Date(`${dte.value} ${tme.value}`);
@@ -152,7 +186,7 @@ const newReservation = async () => {
         messageColor.value = 'green';
         unavailableMessage.value = `Успешно забронировано столов: ${reservationIdsToPay.value.length}. Желаете оплатить?`;
 
-        lastReservationId.value = reservationId;
+        lastReservationId.value = reservationIdsToPay.value;
         showPaymentModal.value = true;
 
         resetForm();
@@ -162,7 +196,7 @@ const newReservation = async () => {
         unavailableMessage.value = "Ошибка при создании одной или нескольких броней.";
     }
     finally {
-        isProcessingPayment = false
+        isProcessingPayment.value = false
     }
 };
 const resetForm = () => {
@@ -205,13 +239,22 @@ const processPayment = async () => {
 const toggleTable = (tableObj) => {
     const index = selected.value.findIndex(item => item.tableId === tableObj.tableId);
     if (index > -1) {
-        // If already selected, remove it (deselect)
         selected.value.splice(index, 1);
     } else {
-        // If not selected, add it (select)
         selected.value.push(tableObj);
     }
     clearMessage();
+    
+    const currentTotalCapacity = selected.value.reduce((sum, t) => sum + t.tableCapacity, 0);
+    
+    if (prs.value > 0 && currentTotalCapacity < prs.value) {
+        messageColor.value = 'orange';
+        // This tells the user exactly how many more seats they need to add!
+        unavailableMessage.value = `Внимание: Текущая вместимость: ${currentTotalCapacity}. Нужно добавить еще ${prs.value - currentTotalCapacity} мест.`;
+    } else if (prs.value > 0 && currentTotalCapacity >= prs.value) {
+        messageColor.value = 'green';
+        unavailableMessage.value = `Все столы выбраны! Суммарная вместимость: ${currentTotalCapacity}`;
+    }
 };
 
 const closePaymentModal = () => {
@@ -266,8 +309,12 @@ onMounted(() => {
           <input type="tel" id="phoneInput" v-model="pne" @input="clearMessage" class="form-input" />
         </div>
 
-        <button @click="newReservation" class="submit-button" :disabled="selected.length === 0">
-            Зарезервировать ({{ selected.length }} шт.)
+        <button 
+            @click="newReservation" 
+            class="submit-button" 
+            :disabled="selected.length === 0 || selected.reduce((sum, t) => sum + t.tableCapacity, 0) <= prs.value"
+            >
+            Забронировать ({{ selected.length }} стол(а).)
         </button>
 
         <p :style="{ color: messageColor }" class="error-message">
@@ -287,7 +334,7 @@ onMounted(() => {
         
         <div class="modal-actions">
             <button @click="closePaymentModal" class="btn-secondary" :disabled="isProcessingPayment">
-                Закрыть
+                Оплатить позже
             </button>
             <button @click="processPayment" class="btn-pay" :disabled="isProcessingPayment">
                 {{ isProcessingPayment ? 'Оплата...' : 'Оплатить все столы' }}
@@ -427,7 +474,7 @@ onMounted(() => {
 .btn-pay {
   flex: 1;
   padding: 10px;
-  background: #28a745;
+  background: #6c757d;
   color: white;
   border: none;
   border-radius: 5px;
