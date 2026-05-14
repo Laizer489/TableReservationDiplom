@@ -1,16 +1,18 @@
 <script setup>
-import { defineProps } from 'vue';
+import { defineProps, defineEmits } from 'vue';
 
 const props = defineProps({
     dish: {
         type: Object,
         required: true
-    },
-    cardWidth:{
-        type: Number,
-        default: 250
     }
 });
+
+const emit = defineEmits(['open-details']);
+
+const handleDetails = () => {
+    emit('open-details', props.dish);
+};
 </script>
 
 <template>
@@ -19,6 +21,9 @@ const props = defineProps({
         <div class="item-details">
             <h3 class="dish-name">{{ dish.DishName }}</h3>
             <p class="dish-price">Цена: Р{{ dish.DishPrice }}</p>
+            
+            <!-- New Details Button -->
+            <button class="details-btn" @click="handleDetails">Подробнее</button>
         </div>
     </div>
 </template>
@@ -71,5 +76,20 @@ const props = defineProps({
     font-weight: bold;
     color: #28a745; 
     margin-top: auto; 
+}
+
+.details-btn {
+    margin-top: 10px;
+    padding: 8px;
+    background: #f8f9fa;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.details-btn:hover {
+    background: #e2e6ea;
+    border-color: #adb5bd;
 }
 </style>
