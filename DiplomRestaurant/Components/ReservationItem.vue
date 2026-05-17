@@ -40,7 +40,7 @@ const handlePay = () => {
     <p><strong>Дата:</strong> {{ reservation.ReservationDate }}</p>
     <p><strong>Время:</strong> {{ reservation.ReservationStartTime }} - {{ reservation.ReservatoinEndTime }}</p>
     <p><strong>Статус:</strong> 
-      <span :class="['status', reservation.ReservationStatus.toLowerCase()]">
+      <span :class="['status', reservation.ReservationStatus.toLowerCase().replace(/\s/g, '_')]">
         {{ reservation.ReservationStatus }}
       </span>
     </p>
@@ -128,7 +128,7 @@ button:disabled {
   background-color: #e74c3c;
 }
 
-.status.не.оплачен {
+.status.не_оплачен {
   color: #e67e22; /* Orange for unpaid */
   font-weight: bold;
 }

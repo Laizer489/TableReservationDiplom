@@ -89,7 +89,6 @@ const closeModal = () => {
 
     <div class="catalog-container">
       <div v-for="dish in filteredDishes" :key="dish.dish_Id" class="catalog-item"> 
-        <!-- Listen for the open-details event from the card -->
         <Item_Card :dish="dish" @open-details="openModal"/>
       </div>
 

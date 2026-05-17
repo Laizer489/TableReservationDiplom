@@ -6,11 +6,9 @@ import { VueCookies } from "vue-cookies";
 import UserInfo from '../../Components/UserInfo.vue';
 import ReservationHistory from '../../Components/ReservationHistory.vue';
 
-// Inject cookies and router
 const $cookies = inject('$cookies');
 const router = useRouter();
 
-// State management using 'ref'
 const userData = ref(null);
 const reservations = ref([]);
 const loadingReservations = ref(false);
@@ -23,12 +21,10 @@ const API_BASE = 'https://localhost:7212/api';
 const payReservation = async (reservationId) => {
   try {
     // We send 'Оплачен' as the new status
-    await axios.put(`https://localhost:7212/api/Reservation/Обновление статуса?id=${reservationId}&status=Оплачен`);
+    await axios.put(`${API_BASE}/Reservation/Обновление статуса?id=${reservationId}&status=Оплачен`);
     
     alert('Оплата прошла успешно!');
-    
-    // CRITICAL: We must refresh the history so the button disappears 
-    // and the status changes to "Оплачен"
+
     await fetchReservationHistory(); 
   } catch (error) {
     console.error('Ошибка при оплате:', error);
@@ -53,7 +49,6 @@ const fetchReservationHistory = async () => {
     const activeReservations = response.data.filter(res => 
       res.ReservationStatus !== 'Отменён'
     );
-    // Map to add index as reservationNumber
     reservations.value = activeReservations.map((res, index) => ({
       ...res,
       reservationNumber: index + 1

@@ -15,19 +15,37 @@ const tableList = ref([]); // list of tables
 const unavailableMessage = ref(''); // message
 const messageColor = ref('black'); // color of the message
 
+const selectedType = ref(null); 
+const dishTypes = ref([]); 
+const filteredDishes = computed(() => {
+    if (selectedType.value === null) {
+        return dishes.value;
+    }
+    return dishes.value.filter(dish => dish.DishTypeId === selectedType.value);
+});
+
 // --- MODAL STATES ---
+const showMenuModal = ref(false);
+const dishes = ref([]); // To store available dishes from API
+const selectedDishes = ref([]); // Dishes the user wants to order
+const currentReservationIdForOrder = ref(null); // The ID from the newly created reservation
+
 const showPaymentModal = ref(false);
 const lastReservationId = ref(null);
 const isProcessingPayment = ref(false);
-
-// --- DISH ORDERING STATE ---
-const showDishModal = ref(false);
-const dishesMenu = ref([]); // All available dishes from DB
-const cart = ref([]);      // Items the user wants to order
+const isProcessingOrder = ref(false);
 
 // --- Methods ---
+const fetchCategories = async () => {
+    try {
+        const response = await axios.get('https://localhost:7212/api/FoodReservation/Получить типы блюд');
+        dishTypes.value = response.data;
+    } catch (e) {
+        console.error("Error fetching categories:", e);
+    }
+};
+
 const availableTables = computed(() => {
-    // 1. Find the largest table capacity we have in our list
     const maxTableCapacity = tableList.value.length > 0 
         ? Math.max(...tableList.value.map(t => t.tableCapacity)) 
         : 0;
@@ -39,17 +57,11 @@ const availableTables = computed(() => {
             capacity: table.tableCapacity
         }))
         .filter(option => {
-            // If user enters 0 or empty, show nothing or all (your choice)
             if (prs.value <= 0) return false;
 
-            // IF the request is SMALLER than or EQUAL to the biggest table:
-            // Only show tables that can fit the request exactly (the old way)
             if (prs.value <= maxTableCapacity) {
                 return option.capacity >= prs.value && option.capacity <= (prs.value + 2);
             } 
-            
-            // IF the request is LARGER than the biggest table (The "Big Group" Mode):
-            // Show ALL tables so the user can start adding them up!
             else {
                 return true; 
             }
@@ -80,7 +92,6 @@ const fetchTables = async () => {
         console.error("Ошибка при получении данных о столах:", e);
     }
 };
-// We use a watcher to automatically trigger the filter whenever 'prs' changes
 watch(prs, (newVal) => {
     selected.value = [];
 });
@@ -89,21 +100,18 @@ const preventBadPaste = (e) => {
   const clipboardData = e.clipboardData || window.clipboardData;
   const pastedData = clipboardData.getData('Text');
 
-  // If the pasted string contains anything other than digits, block it
   if (!/^\d+$/.test(pastedData)) {
     e.preventDefault();
   }
 };
 
 const validateInput = (e) => {
-  // Replace anything that isn't a digit (use [^0-9.] if you want decimals)
   const cleanValue = e.target.value.replace(/[^0-9]/g, '');
   if (e.target.value !== cleanValue) {
     e.target.value = cleanValue;
   }
 }
 const handleKeyDown = (e) => {
-  // Prevent symbols: '-', '+', 'e', '.', and ','
   if (['-', '+', 'e', '.', ','].includes(e.key)) {
     e.preventDefault();
   }
@@ -120,58 +128,14 @@ const fetchExistingReservations = async (tableId, date) => {
 };
 
 const newReservation = async () => {
-    // Validation
-    if (selected.value.length === 0 || !tme.value || !prs.value || !dte.value || !pne.value) {
-        messageColor.value = "red";
-        unavailableMessage.value = 'Пожалуйста, заполните все поля и выберите хотя бы один стол';
-        return;
-    }
-
-    const totalCapacitySelected = selected.value.reduce((sum, table) => sum + table.tableCapacity, 0);
-
-    // 1. Validation: Check if user provided enough people to justify the table count
-    if (prs.value > 0 && totalCapacitySelected < prs.value) {
-        messageColor.value = 'red';
-        unavailableMessage.value = `Вы выбрали столы, но их суммарная вместимость (${totalCapacitySelected}) меньше количества человек (${prs.value}). Добавьте еще столы!`;
-        return;
-    }
-
-    // 2. Basic validation (same as before)
-    if (selected.value.length === 0 || !tme.value || !dte.value || !pne.value) {
-        messageColor.value = "red";
-        unavailableMessage.value = 'Пожалуйста, выберите все необходимые столы и заполните данные!';
-        return;
-    }
-
-    // Check availability for ALL selected tables
-    const reservationTime = new Date(`${dte.value} ${tme.value}`);
+    isProcessingPayment.value = true;
+    clearMessage();
     
-    for (const tableObj of selected.value) {
-        const existingReservations = await fetchExistingReservations(tableObj.tableId, dte.value);
-        
-        for (const res of existingReservations) {
-            let existingEndTime = new Date(`${dte.value} ${res.ReservationStartTime}`);
-            existingEndTime.setHours(existingEndTime.getHours() + 3);
-
-            if (reservationTime < existingEndTime) {
-                messageColor.value = "red";
-                unavailableMessage.value = `Стол ${tableObj.tableId} уже занят на это время.`;
-                return; // Stop execution if any table is unavailable
-            }
-        }
-    }
-
-    reservationIdsToPay.value = [];
-    messageColor.value = 'black';
-    unavailableMessage.value = "Обработка бронирования...";
-
     try {
-        let endsTime = new Date(`${dte.value} ${tme.value}`);
-        endsTime.setHours(endsTime.getHours() + 3);
-        const formattedEndTime = `${endsTime.getHours().toString().padStart(2, '0')}:${endsTime.getMinutes().toString().padStart(2, '0')}`;
+        const endsAt = new Date(new Date().setHours(new Date().getHours() + 2));
+        const formattedEndTime = endsAt.toTimeString().slice(0, 5);
 
-        // IMPORTANT: We capture the response from the API
-         const reservationPromises = selected.value.map(tableObj => {
+        const reservationPromises = selected.value.map(tableObj => {
             return axios.post('https://localhost:7212/api/Reservation/Добавить бронь', {
                 tableId: tableObj.tableId,
                 userId: cookies.get('user_id') || 35,
@@ -185,23 +149,25 @@ const newReservation = async () => {
         });
         
         const responses = await Promise.all(reservationPromises);
-
+        const firstResId = responses[0].data.reservationId;
         reservationIdsToPay.value = responses.map(res => res.data.reservationId);
+        currentReservationIdForOrder.value = firstResId;
 
-        messageColor.value = 'green';
-        unavailableMessage.value = `Успешно забронировано столов: ${reservationIdsToPay.value.length}. Желаете оплатить?`;
+        const wantFood = window.confirm("Бронирование создано! Желаете заказать блюда к вашему столу?");
 
-        lastReservationId.value = reservationIdsToPay.value;
-        showPaymentModal.value = true;
-
-        resetForm();
+        if (wantFood) {
+            showMenuModal.value = true;
+            await fetchDishes();
+        } else {
+            showMenuModal.value = false;
+            showPaymentModal.value = true;
+        }
     } catch (error) {
         console.error('Error adding Reservations:', error);
         messageColor.value = 'red';
-        unavailableMessage.value = "Ошибка при создании одной или нескольких броней.";
-    }
-    finally {
-        isProcessingPayment.value = false
+        unavailableMessage.value = "Ошибка при создании брони.";
+    } finally {
+        isProcessingPayment.value = false;
     }
 };
 const resetForm = () => {
@@ -211,8 +177,6 @@ const resetForm = () => {
     pne.value = '';
     selected.value = [];
 };
-
-// --- NEW PAYMENT FUNCTION ---
 const processPayment = async () => {
     isProcessingPayment.value = true;
     messageColor.value = 'black';
@@ -261,48 +225,67 @@ const toggleTable = (tableObj) => {
 };
 
 const closePaymentModal = () => {
+    messageColor.value = 'green';
+    unavailableMessage.value = "Бронирование сохранено! Вы можете оплатить его позже в любое время.";
     showPaymentModal.value = false;
-    lastReservationId.value = null;
+    lastReservationlyId.value = null;
+    resetForm();
 };
 
-onMounted(() => {
+onMounted(async () => {
     fetchTables();
+    await fetchCategories();
 });
 
-// Fetch dishes when the dish modal opens
 const fetchDishes = async () => {
     try {
-        const response = await axios.get('https://localhost:7212/api/Dish/ПолучитьВсе');
-        dishesMenu.value = response.data;
+        // Replace with your actual endpoint to get dishes that are "В меню"
+        const response = await axios.get('https://localhost:7212/api/FoodReservation/Все блюда');
+        dishes.value = response.data;
     } catch (e) {
         console.error("Ошибка при получении меню:", e);
     }
 };
 
-const addToCart = (dish) => {
-    const existing = cart.value.find(item => item.DishId === dish.DishId);
-    if (existing) {
-        existing.quantity += 1;
-    } else {
-        cart.value.push({ ...dish, quantity: 1 });
-    }
-};
-
-const removeFromCart = (dishId) => {
-    const index = cart.value.findIndex(item => item.DishId === dishId);
+const toggleDish = (dish) => {
+    const index = selectedDishes.value.findIndex(d => d.DishId === dish.DishId);
     if (index > -1) {
-        if (cart.value[index].quantity > 1) {
-            cart.value[index].quantity -= 1;
-        } else {
-            cart.value.splice(index, 1);
-        }
+        selectedDishes.value.splice(index, 1);
+    } else {
+        selectedDishes.value.push(dish);
     }
 };
 
-const cartTotal = computed(() => {
-    return cart.value.reduce((sum, item) => sum + (item.DishPrice * item.quantity), 0);
-});
+const submitOrder = async () => {
+    if (selectedDishes.value.length === 0) {
+        alert("Выберите хотя бы одно блюдо!");
+        return;
+    }
 
+    isProcessingOrder.value = true;
+    try {
+        const orderResponse = await axios.post(`https://localhost:7212/api/Order/Добавить заказ?reservation=${currentReservationIdForOrder.value}`);
+        const newOrderId = orderResponse.data.OrderId;
+
+        const dishPromises = selectedDishes.value.map(dish => {
+            const url = `https://localhost:7212/api/Order/Добавить блюдо в заказ?dishId=${dish.DishId}&orderId=${newOrderId}`;
+            return axios.post(url, {});
+        });
+
+        await Promise.all(dishPromises);
+
+        // SUCCESS: Close menu and IMMEDIATELY open payment
+        showMenuModal.value = false;
+        showPaymentModal.value = true; 
+        alert("Заказ добавлен! Теперь вы можете завершить оплату стола.");
+        
+    } catch (error) {
+        console.error("Ошибка при создании заказа:", error);
+        alert("Ошибка при сохранении заказа.");
+    } finally {
+        isProcessingOrder.value = false;
+    }
+};
 </script>
 
 <template>
@@ -362,25 +345,83 @@ const cartTotal = computed(() => {
     </div>
 
  
-    <!-- MODAL OVERLAY -->
-    <div v-if="showPaymentModal" class="modal-overlay">
-    <div class="modal-content">
-        <h3>Подтверждение оплаты</h3>
-        <!-- Updated text to show the number of tables -->
-        <p>Вы забронировали столов: {{ reservationIdsToPay.length }}<br> 
-        Желаете оплатить бронь сейчас?</p>
-        
+     <div v-if="showMenuModal" class="modal-overlay">
+            <div class="modal-content menu-modal">
+    <h3 class="menu-title">Меню ресторана</h3>
+    <p class="menu-subtitle">Закажите блюда к вашему столу заранее!</p>
+    
+    <!-- NEW CATEGORY NAVIGATION -->
+    <div class="category-nav">
+        <button 
+            @click="selectedType = null" 
+            :class="{ active: selectedType === null }"
+            class="category-btn"
+        >
+            Все
+        </button>
+        <button 
+            v-for="type in dishTypes" 
+            :key="type.TypeId"
+            @click="selectedType = type.TypeId"
+            :class="{ active: selectedType === type.TypeId }"
+            class="category-btn"
+        >
+            {{ type.TypeName }}
+        </button>
+    </div>
+
+    <!-- THE CATALOG GRID -->
+    <div class="catalog-container">
+        <div 
+            v-for="dish in filteredDishes" 
+            :key="dish.DishId" 
+            class="catalog-item"
+            @click="toggleDish(dish)"
+            :class="{ 'is-selected': selectedDishes.some(d => d.DishId === dish.DishId) }"
+        >
+            <div class="menu-dish-info">
+                <span class="dish-name">{{ dish.DishName }}</span>
+                <span class="dish-price">{{ dish.DishPrice }} ₽</span>
+            </div>
+        </div>
+
+        <!-- Show message if category is empty -->
+        <div v-if="filteredDishes.length === 0" class="empty-msg">
+            В этой категории пока нет блюд.
+        </div>
+    </div>
+
+    <div class="menu-footer">
+        <div class="menu-total">
+            Итого: {{ selectedDishes.reduce((sum, d) => sum + d.DishPrice, 0) }} ₽
+        </div>
         <div class="modal-actions">
-            <button @click="closePaymentModal" class="btn-secondary" :disabled="isProcessingPayment">
-                Оплатить позже
-            </button>
-            <button @click="processPayment" class="btn-pay" :disabled="isProcessingPayment">
-                {{ isProcessingPayment ? 'Оплата...' : 'Оплатить все столы' }}
+            <button @click="showMenuModal = false" class="btn-secondary">Закрыть</button>
+            <button @click="submitOrder" class="btn-pay" :disabled="isProcessingOrder">
+                {{ isProcessingOrder ? '...' : 'Заказать блюда' }}
             </button>
         </div>
     </div>
 </div>
-</template>
+     </div>
+     
+     <div v-if="showPaymentModal" class="modal-overlay">
+            <div class="modal-content">
+                <h3>Подтверждение оплаты</h3>
+                <p>Вы забронировали столов: {{ reservationIdsToPay.length }}</p> 
+                <p>Желаете оплатить бронь сейчас?</p>
+                
+                <div class="modal-actions">
+                    <button @click="closePaymentModal" class="btn-secondary" :disabled="isProcessingPayment">
+                        Оплатить позже
+                    </button>
+                    <button @click="processPayment" class="btn-pay" :disabled="isProcessingPayment">
+                        {{ isProcessingPayment ? 'Оплата...' : 'Оплатить все столы' }}
+                    </button>
+                </div>
+            </div>
+        </div>
+    </template>
 
 <style scoped>
 .reservation-form-container {
@@ -611,5 +652,151 @@ button:disabled {
         grid-template-columns: repeat(2, 1fr);
     }
 }
-</style>
 
+/* NEW: MENU MODAL STYLES */
+.menu-modal {
+    max-width: 450px;
+    width: 95%;
+}
+
+.menu-grid {
+    max-height: 300px;
+    overflow-y: auto;
+    margin: 20px 0;
+    border: 1px solid #eee;
+    border-radius: 8px;
+    padding: 10px;
+    background: #f9f9f9;
+}
+
+.menu-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px;
+    border-bottom: 1px solid #ddd;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.menu-item:hover {
+    background: #e9ecef;
+}
+
+.menu-item.is-selected {
+    background: #d4edda;
+    border-color: #c3e6cb;
+}
+
+.dish-name {
+    font-weight: 500;
+}
+
+.dish-price {
+    color: #28a745;
+    font-weight: bold;
+}
+
+.menu-footer {
+    margin-top: 20px;
+    padding-top: 15px;
+    border-top: 1px solid #eee;
+}
+
+.menu-total {
+    font-size: 18px;
+    font-weight: bold;
+    margin-bottom: 15px;
+}
+
+/* Ensure the overlay covers everything */
+.modal-overlay {
+    z-index: 2000;
+}
+
+.category-nav {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    padding: 5px;
+}
+
+.category-btn {
+    padding: 6px 15px;
+    border: 1px solid #ddd;
+    background: white;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.category-btn:hover {
+    background: #f8f9fa;
+    border-color: #343a40;
+}
+
+.category-btn.active {
+    background: #343a40;
+    color: white;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+}
+
+/* Adjusted Catalog Grid for the Modal size */
+.catalog-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); 
+    gap: 10px;
+    max-height: 300px;
+    overflow-y: auto;
+    padding: 10px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    border: 1px solid #eee;
+    margin-bottom: 15px;
+}
+
+.catalog-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 10px;
+    background: white;
+    border-radius: 8px;
+    border: 1px solid #eee;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-align: center;
+}
+
+.catalog-item:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.catalog-item.is-selected {
+    background: #d4edda;
+    border-color: #c3e6cb;
+}
+
+.empty-msg {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 20px;
+    color: #888;
+    font-style: italic;
+}
+
+.menu-title {
+    margin-top: 0;
+    color: #333;
+}
+
+.menu-subtitle {
+    color: #666;
+    font-size: 0.9em;
+}
+
+</style>
