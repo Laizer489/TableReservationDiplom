@@ -20,6 +20,11 @@ const showPaymentModal = ref(false);
 const lastReservationId = ref(null);
 const isProcessingPayment = ref(false);
 
+// --- DISH ORDERING STATE ---
+const showDishModal = ref(false);
+const dishesMenu = ref([]); // All available dishes from DB
+const cart = ref([]);      // Items the user wants to order
+
 // --- Methods ---
 const availableTables = computed(() => {
     // 1. Find the largest table capacity we have in our list
@@ -213,8 +218,6 @@ const processPayment = async () => {
     messageColor.value = 'black';
     
     try {
-        // We iterate through all IDs in our 'reservationIdsToPay' list
-        // We use Promise.all so all payment requests happen at once
         const paymentPromises = reservationIdsToPay.value.map(id => {
             const statusName = 'Оплачен';
             const url = `https://localhost:7212/api/Reservation/Обновление статуса?id=${id}&status=${statusName}`;
@@ -265,6 +268,41 @@ const closePaymentModal = () => {
 onMounted(() => {
     fetchTables();
 });
+
+// Fetch dishes when the dish modal opens
+const fetchDishes = async () => {
+    try {
+        const response = await axios.get('https://localhost:7212/api/Dish/ПолучитьВсе');
+        dishesMenu.value = response.data;
+    } catch (e) {
+        console.error("Ошибка при получении меню:", e);
+    }
+};
+
+const addToCart = (dish) => {
+    const existing = cart.value.find(item => item.DishId === dish.DishId);
+    if (existing) {
+        existing.quantity += 1;
+    } else {
+        cart.value.push({ ...dish, quantity: 1 });
+    }
+};
+
+const removeFromCart = (dishId) => {
+    const index = cart.value.findIndex(item => item.DishId === dishId);
+    if (index > -1) {
+        if (cart.value[index].quantity > 1) {
+            cart.value[index].quantity -= 1;
+        } else {
+            cart.value.splice(index, 1);
+        }
+    }
+};
+
+const cartTotal = computed(() => {
+    return cart.value.reduce((sum, item) => sum + (item.DishPrice * item.quantity), 0);
+});
+
 </script>
 
 <template>

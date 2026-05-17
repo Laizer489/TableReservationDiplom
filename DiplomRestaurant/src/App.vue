@@ -1,81 +1,71 @@
-vue
 <script setup>
-import { inject, onMounted, ref } from 'vue';
+import { inject, ref, onMounted } from 'vue';
+import { useRouter, RouterLink, RouterView, useRoute } from 'vue-router';
+import { VueCookies } from 'vue-cookies';
 import Modal_Authoriztion from '../Components/mondal_windows/Modal_Authoriztion.vue';
-import Modal_Registration from '../Components/mondal_windows/Modal_Registration.vue'; 
-import { VueCookies } from 'vue-cookies'
+import Modal_Registration from '../Components/mondal_windows/Modal_Registration.vue';
 import { user_model } from '../Models/user_model';
-import { RouterLink, useRoute, useRouter } from 'vue-router';
 
+// Inject cookies from the global properties
+const cookies = inject<VueCookies>('$cookies');
+const router = useRouter();
+const route = useRoute();
 
-onMounted(() => {   
-    const $cookies = inject<VueCookies>('$cookies');
-});
-</script>
+// Reactive State
+const modalVisible = ref(false);
+const showRegistration = ref(false);
+const user = ref(user_model);
 
-<script>
-  const router = useRouter();
+/**
+ * Handles successful login
+ * @param {Object} data - The user data returned from API
+ */
+const handleSuccess = (data) => {
+  console.log("Login successful for:", data.UserName);
+  modalVisible.value = false;
+  setUserCookie(data);
+  alert("Добро пожаловать, " + data.UserName);
+};
 
-  const isVis = ref(false)
+/**
+ * Sets user information in browser cookies
+ */
+const setUserCookie = (customer) => {
+  $cookies.set("user_id", customer.UserId, '30d');
+  $cookies.set("user_name", customer.UserName, '30d');
+  $cookies.set("user_phone", customer.UserPhone, '30d');
+  $cookies.set("user_role", customer.UserRoleId, '30d');
+  $cookies.set("user_surname", customer.UserSurname, '30d');
+  $cookies.set("user_patronomic", customer.UserPatronomic, '30d');
+  $cookies.set("user_email", customer.UserMail, '30d');
+};
 
-  const visibOpt = ref({
-    isVisable: {
-      visibility: 'visible'
-    },
-    isHidden: {
-      visibility: 'hidden'
-    }
-  });
-
-  export default{
-      components: { Modal_Authoriztion, Modal_Registration }, 
-      data(){
-        return {
-          user: user_model,
-          modalVisible: false,
-          showRegistration: false,
-        }
-      },
-      methods: {
-        toggleModal() {
-          if (!this.$cookies.get("user_id")){
-
-            if (this,this.showRegistration != true){
-              this.modalVisible = true;
-            }
-            else {
-              this.showRegistration = true;
-            }
-            this.showRegistration = false; 
-          }
-          else {
-            this.$router.push('/Profile')
-          }
-        },
-        setUserCookie(Customer) {
-          $cookies.set("user_id", Customer.UserId, '30d');
-          $cookies.set("user_name", Customer.UserName, '30d');
-          $cookies.set("user_phone", Customer.UserPhone, '30d');
-          $cookies.set("user_role", Customer.UserRoleId, '30d');
-          $cookies.set("user_surname", Customer.UserSurname, '30d');
-          $cookies.set("user_patronomic", Customer.UserPatronomic, '30d');
-          $cookies.set("user_email", Customer.UserMail, '30d');
-        },
-        handleSuccess(data) {
-          console.log(data.UserName)
-          this.modalVisible = false;
-          this.setUserCookie(data)
-          alert("Добро пожаловть, " + data.UserName)
-        },
-
-        toggleRegistration() {
-            // this.showRegistration = true;
-            this.modalVisible = false;
-            this.$router.push('/RegistrationPage')
-        }
-
-      }
+/**
+ * Triggered when clicking the profile icon
+ */
+const toggleModal = () => {
+  if (!$cookies.get("user_id")) {
+    // If user is not logged in, show the login modal
+    modalVisible.value = true;
+  } else {
+    // If user is already logged in, redirect to Profile
+    router.push('/Profile');
   }
+  // Reset registration toggle whenever modal opens
+  showRegistration.value = false;
+};
+
+/**
+ * Redirects to Registration Page
+ */
+const toggleRegistration = () => {
+  showRegistration.value = true;
+};
+
+const closeModal = () => {
+  modalVisible.value = false;
+  showRegistration.value = false;
+};
 </script>
 
 <template>
@@ -86,23 +76,34 @@ onMounted(() => {
         <RouterLink to="/TableReservation">Столы</RouterLink>
         <img alt="Restaurant Logo" src="../Resources/imgs/logo.png">
         <RouterLink to="">О ресторане</RouterLink>
-        <RouterLink to="AdminPage">Работа</RouterLink>
+        <RouterLink to="/AdminPage">Работа</RouterLink>
       </div>
-      <button id="profile-icon" @click="toggleModal()" title="Авторизироваться"></button>
+      
+      <!-- Profile Icon -->
+      <button 
+        id="profile-icon" 
+        @click="toggleModal" 
+        title="Авторизироваться"
+      ></button>
 
+      <!-- Auth Modal -->
       <Modal_Authoriztion
-              :show="modalVisible && !showRegistration"
-              @close="modalVisible = false"
-              @success="handleSuccess"
-              @register="toggleRegistration" />
-      <RegistrationModal
-                :show="modalVisible && showRegistration"
-                @close="modalVisible = false" />
+        :show="modalVisible && !showRegistration"
+        @close="closeModal"
+        @success="handleSuccess"
+        @register="toggleRegistration" 
+      />
+
+      <!-- Registration Modal (If you decide to use it as a modal instead of a page) -->
+      <Modal_Registration
+        :show="modalVisible && showRegistration"
+        @close="closeModal" 
+      />
     </header>
 
-    <div class="content">
-      <RouterView class="RouterView"/>
-    </div>
+    <main class="content">
+      <RouterView class="RouterView" />
+    </main>
 
     <footer class="footer">
       <p>&copy; 2023 Название Ресторана. Все права защищены.</p>
@@ -111,14 +112,14 @@ onMounted(() => {
 </template>
 
 <style scoped>
-  .page-wrapper {
+/* Your CSS remains largely the same, I've just cleaned up the structure */
+.page-wrapper {
   display: flex;
   flex-direction: column;
   min-height: 100vh; 
   background-color: #f8f9fa; 
 }
 
-/* Header/NavPanel */
 .NavPanel {
   background-color: #ffffff; 
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
@@ -126,6 +127,8 @@ onMounted(() => {
   position: sticky; 
   top: 0;
   z-index: 1000;
+  display: flex;
+  justify-content: flex-end; /* Aligns profile icon to the right */
 }
 
 .MainPanel {
@@ -148,7 +151,7 @@ onMounted(() => {
   margin: 0 15px;
   text-decoration: none;
   color: #343a40;
-  transition: color 0.3s ease, -webkit-text-stroke 0.3s ease; /* Плавные переходы */
+  transition: color 0.3s ease, -webkit-text-stroke 0.3s ease;
   position: relative;
 }
 
@@ -175,7 +178,8 @@ onMounted(() => {
 
 .MainPanel img {
   margin: 0 20px; 
-  height: 50px; 
+  height: 500px; /* Adjust as needed */
+  max-height: 50px;
   object-fit: contain;
 }
 
@@ -198,14 +202,6 @@ onMounted(() => {
   transform: scale(1.1); 
 }
 
-.NavPanel p {
-  text-align: center;
-  margin-top: 10px;
-  color: #6c757d; 
-  font-size: 0.9em;
-}
-
-/* Content Area */
 .content {
   flex-grow: 1; 
   padding: 20px; 
@@ -213,11 +209,6 @@ onMounted(() => {
   margin: 20px auto;
   width: 100%;
 }
-
-.RouterView {
-  width: 100%;
-}
-
 
 .footer {
   background-color: #343a40; 

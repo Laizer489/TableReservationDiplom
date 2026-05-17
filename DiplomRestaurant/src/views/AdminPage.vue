@@ -1,105 +1,137 @@
 <script setup>
-    import { ref, onMounted, inject } from 'vue';
-    import {VueCookies} from 'vue-cookies'
-    import axios from 'axios';
-    import { RouterLink, useRoute, useRouter } from 'vue-router';
-    import { user_model } from '../../Models/user_model';
+import { ref, inject, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
+import { VueCookies } from 'vue-cookies';
+import { user_model } from '../../Models/user_model';
 
-    onMounted(() => {   
-    const $cookies = inject<VueCookies>('$cookies');
-     });
-</script>
+const $cookies = inject('$cookies');
+const router = useRouter();
 
-<script>
-    const router = useRouter();
-    const roleId = $cookies.get('user_role'); 
-    let isAdmin = false;
+const user = user_model;
+const isAdmin = ref(false);
 
-    export default {
-        name: 'AdminPage',
-        data(){
-            return {
-            user: user_model,
-            modalVisible: false,
-            }
-        },
-        mounted() {
-            isAdmin = $cookies.get('user_role') == '3';
-            if(!isAdmin){
-                this.navigateTo('/Catalog');
-            }
-        },
-        methods:{
-            navigateTo(path) {
-                this.$router.push(path)
-            }
-        }
+onMounted(() => {
+    const role = $cookies.get('user_role');
+    
+    if (role !== '3') {
+        router.push('/Catalog');
+    } else {
+        isAdmin.value = true;
     }
+});
+
+// If you need to use functions in the template, they are accessible here
+const navigateTo = (path) => {
+    router.push(path);
+};
 </script>
 
 <template>
-  <div>
-    <h1>Админ Панель Ресторана</h1>
-
-    <nav class="admin-nav">
-      <router-link to="/AdminPage/TableManagement">Менеджер столов</router-link>
-      <router-link to="/AdminPage/ReservationManagement">Менеджер брони</router-link>
-      <router-link to="/AdminPage/MenuManagement">Менеджер меню</router-link>
-      <router-link to="/AdminPage/UserManagement">Менеджер пользователей</router-link>
+  <div class="admin-layout">
+    <!-- Sidebar Navigation -->
+    <nav class="admin-sidebar">
+      <div class="sidebar-header">
+        <h3>Панель Администратора</h3>
+      </div>
+      <div class="sidebar-links">
+        <router-link to="/AdminPage/TableManagement">Менеджер столов</router-link>
+        <router-link to="/AdminPage/ReservationManagement">Менеджер брони</router-link>
+        <router-link to="/AdminPage/MenuManagement">Менеджер меню</router-link>
+        <router-link to="/AdminPage/UserManagement">Менеджер пользователей</router-link>
+      </div>
     </nav>
 
-    <div class="content-area">
-      <router-view></router-view>
-    </div>
+    <!-- Main Content Area -->
+    <main class="admin-content">
+      <div class="content-wrapper">
+        <router-view></router-view>
+      </div>
+    </main>
   </div>
 </template>
 
-
-<style>
-    
-h1 {
-  text-align: center;
-  margin-bottom: 20px;
-  color: #333;
-}
-
-/* Контейнер для навигационных ссылок */
-.admin-nav {
+<style scoped>
+/* The main container takes the full height of the screen */
+.admin-layout {
   display: flex;
-  justify-content: center;
-  margin-bottom: 30px;
-  gap: 15px; /* Расстояние между ссылками */
+  min-height: 100vh; /* Full viewport height */
+  background-color: #f0f2f5;
 }
 
-.admin-nav a {
-  padding: 10px 20px;
+/* Sidebar Styling */
+.admin-sidebar {
+  width: 250px; /* Fixed width for the sidebar */
+  background-color: #343a40; /* Dark professional color */
+  color: white;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid #dee2e6;
+  transition: all 0.3s;
+}
+
+.sidebar-header {
+  padding: 20px;
+  text-align: center;
+  background-color: #212529;
+  font-weight: bold;
+  font-size: 1.2rem;
+}
+
+.sidebar-links {
+  display: flex;
+  flex-direction: column; /* Makes the links stack vertically */
+  padding: 10px 0;
+}
+
+/* Link styling inside the sidebar */
+.sidebar-links a {
+  padding: 15px 20px;
   text-decoration: none;
-  color: #007bff;
-  border: 1px solid #007bff;
-  border-radius: 5px;
-  transition: background-color 0.3s ease, color 0.3s ease;
+  color: #c2c7d6;
+  border-bottom: 1px solid #495057;
+  transition: all 0.2s ease;
 }
 
-.admin-nav a:hover {
-  background-color: #007bff;
+.sidebar-links a:hover {
+  background-color: #495057;
   color: white;
 }
 
-.admin-nav a.router-link-active,
-.admin-nav a.router-link-exact-active {
-  background-color: #0056b3;
-  border-color: #0056b3;
+/* Highlight the active route */
+.sidebar-links a.router-link-active {
+  background-color: #007bff;
   color: white;
   font-weight: bold;
 }
 
-.content-area {
+/* Main Content Area */
+.admin-content {
+  flex-grow: 1; /* Takes up all remaining space to the right */
   padding: 20px;
-  border: 1px solid #eee;
-  border-radius: 8px;
-  background-color: #f9f9f9;
-  margin: 0 auto;
-  max-width: 900px;
+  overflow-y: auto; /* Allows content to scroll if it's long */
 }
 
+.content-wrapper {
+  background-color: white;
+  padding: 20px;
+  border-radius: 8px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  min-height: 80vh;
+}
+
+/* Responsive: If screen is small, move sidebar to top */
+@media (max-width: 768px) {
+  .admin-layout {
+    flex-direction: column;
+  }
+  .admin-sidebar {
+    width: 100%;
+    height: auto;
+  }
+  .sidebar-links {
+    flex-direction: row;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+}
 </style>

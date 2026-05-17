@@ -1,192 +1,193 @@
 <script setup>
-import { ref, computed, onMounted, inject } from 'vue';
+import { ref, computed, inject } from 'vue';
 import axios from 'axios';
-import { VueCookies} from 'vue-cookies';
-import {useRouter } from 'vue-router';
+import { VueCookies } from 'vue-cookies';
+import { useRouter } from 'vue-router';
 
-onMounted(() => {   
-    
-    const $cookies = inject<VueCookies>('$cookies');
+// Props to handle visibility from App.vue
+const props = defineProps({
+  show: Boolean
 });
-</script>
 
-<script>
-    const router = useRouter();
+// Emits to communicate with App.vue
+const emit = defineEmits(['close']);
 
-    const userName = ref('');
-    const userSurname = ref('');
-    const userPatronomic = ref('');
-    const userPhone = ref('');
-    const userMail = ref('');
-    const userPassword = ref('');
+// Dependencies
+const router = useRouter();
+const cookies = inject<VueCookies>('$cookies');
 
-    const errorMessage = ref('');
-    const successMessage = ref('');
-    const loading = ref(false);
-export default {
-    data() {
-        
-        const showRegistrationModal = ref(false);
-        
-        
-        // Basic validation
-        const isFormValid = computed(() => {
-            return !!userName.value &&
-            !!userSurname.value &&
-            isValidEmail(userMail.value) &&
-            !!userPassword.value;
-        });
-    },
-    methods: {
-        isValidEmail(email) {
-            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-            return emailRegex.test(email);
-        },
-        async registerUser() {
-            errorMessage.value = '';
-            
-            if (userName.value && userSurname.value && userPhone.value && userMail.value && userPassword.value){
+// Form State
+const userName = ref('');
+const userSurname = ref('');
+const userPatronomic = ref('');
+const userPhone = ref('');
+const userMail = ref('');
+const userPassword = ref('');
 
-                
-                try {
-                    const response = await axios.post('https://localhost:7212/api/User/Регистрация пользователя', {
-                userName: userName.value,
-                userSurname: userSurname.value,
-                userPatronomic: userPatronomic.value,
-                userPhone: userPhone.value,
-                userMail: userMail.value,
-                userPassword: userPassword.value,
-                userRoleId: 1
-            });
-            
-            const data = response.data;
-            
-            if (data != null) {
-                this.$cookies.set('user_id', response.data.UserId);
-                successMessage.value = 'Регистрация прошла успешно!';
-                this.clearFields();
-            } else {
-                errorMessage.value = response.data.message || "Произошла ошибка при регистрации.";
-            }
-            
-        } catch (error) {
-            console.error("Registration Error:", error);
-            errorMessage.value = "Ошибка сервера";
-        } finally{
-            loading.value = false;
-        }
-        }
-        else {
-            alert("Заполните все обязательные поля");
-        }
-    },
-    toggleRegistrationModal(){
-        this.$router.push("\Catalog")
+// UI State
+const errorMessage = ref('');
+const successMessage = ref('');
+const loading = ref(false);
 
-    },
-    
-    clearFields() {
-        userName.value = '';
-        userSurname.value = '';
-        userPatronomic.value = '';
-        userPhone.value = '';
-        userMail.value = '';
-        userPassword.value = '';
-    }
-    }
+// Validation logic (Computed)
+const isFormValid = computed(() => {
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return !!userName.value &&
+         !!userSurname.value &&
+         !!userPhone.value &&
+         emailRegex.test(userMail.value) &&
+         !!userPassword.value;
+});
+
+// Reset fields after success or error
+const clearFields = () => {
+  userName.value = '';
+  userSurname.value = '';
+  userPatronomic.value = '';
+  userPhone.value = '';
+  userMail.value = '';
+  userPassword.value = '';
 };
 
+// Handle closing the modal
+const closeModal = () => {
+  emit('close');
+};
+
+// The Registration Logic
+const registerUser = async () => {
+  errorMessage.value = '';
+  successMessage.value = '';
+  loading.value = true;
+
+  try {
+    const response = await axios.post('https://localhost:7212/api/User/Регистрация пользователя', {
+      userName: userName.value,
+      userSurname: userSurname.value,
+      userPatronomic: userPatronomic.value,
+      userPhone: userPhone.value,
+      userMail: userMail.value,
+      userPassword: userPassword.value,
+      userRoleId: 1
+    });
+
+    const data = response.data;
+
+    // Note: Check your API response structure here. 
+    // If 'data' is not null, we assume success.
+    if (data && data.UserId) {
+      // Success! Save to cookies if you want them logged in immediately
+      $cookies.set('user_id', data.UserId, '30d');
+      successMessage.value = 'Регистрация прошла успешно!';
+      clearFields();
+      
+      // Optional: Redirect after a short delay
+      setTimeout(() => {
+        router.push('/Profile');
+        errorMessage.value = '';
+        successMessage.value = '';
+        closeModal();
+      }, 1000);
+    } else {
+      errorMessage.value = "Произошла ошибка при регистрации.";
+    }
+
+  } catch (error) {
+    console.error("Registration Error:", error);
+    // Check if error has a response from the server
+    errorMessage.value = error.response?.data?.message || "Ошибка сервера";
+  } finally {
+    loading.value = false;
+  }
+};
 </script>
 
 <template>
-    <div class="modal-overlay">
-        <div class="modal">
-            <button class="close-btn"  @click="toggleRegistrationModal()">X</button>
-            <h2>Регистрация</h2>
-            <input type="text" placeholder="Имя пользователя" v-model="userName">
-            <input type="text" placeholder="Фамилия" v-model="userSurname">
-            <input type="text" placeholder="Отчество (если есть)" v-model="userPatronomic">
-            <input type="text" placeholder="Номер телефона" v-model="userPhone">
-            <input type="text" placeholder="Email" v-model="userMail">
-            <input type="password" placeholder="Пароль" v-model="userPassword">
+  <!-- We use the 'show' prop to decide if the modal is visible -->
+  <div v-if="show" class="modal-overlay" @click.self="closeModal">
+    <div class="modal">
+      <button class="close-btn" @click="closeModal">X</button>
+      
+      <h2>Регистрация</h2>
+      
+      <form @submit.prevent="registerUser">
+        <input type="text" placeholder="Имя пользователя" v-model="userName" required>
+        <input type="text" placeholder="Фамилия" v-model="userSurname" required>
+        <input type="text" placeholder="Отчество (если есть)" v-model="userPatronomic">
+        <input type="text" placeholder="Номер телефона" v-model="userPhone" required>
+        <input type="email" placeholder="Email" v-model="userMail" required>
+        <input type="password" placeholder="Пароль" v-model="userPassword" required>
 
-            <button @click="registerUser">Зарегистрироваться</button>
+        <button type="submit" :disabled="!isFormValid || loading">
+          {{ loading ? 'Загрузка...' : 'Зарегистрироваться' }}
+        </button>
+      </form>
 
-            <p v-if="errorMessage" :class="{ error: errorMessage }">{{ errorMessage }}</p>
-            <p v-if="successMessage" :class="{ success: successMessage }">{{ successMessage }}</p>
-        </div>
+      <p v-if="errorMessage" class="error">{{ errorMessage }}</p>
+      <p v-if="successMessage" class="success">{{ successMessage }}</p>
     </div>
+  </div>
 </template>
 
 <style scoped>
-    .modal-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,0.5);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    z-index: 2000;
-    }
+/* I've kept your styling but cleaned up the button/input logic */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 2000;
+}
 
-    .modal {
-    background: #fff;
-    padding: 25px 30px;
-    border-radius: 8px;
-    width: 320px;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.3);
-    position: relative;
-    }
+.modal {
+  background: #fff;
+  padding: 25px 30px;
+  border-radius: 8px;
+  width: 320px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+  position: relative;
+}
 
-    .close-btn {
-    position: absolute;
-    top: 9px; 
-    right: -150px;
-    font-size: 22px;
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    color: #666;
-    }
+.close-btn {
+  position: absolute;
+  top: 10px; 
+  right: -150px;
+  font-size: 20px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: #666;
+}
 
-    input[type="text"], 
-    input[type="password"] {
+input {
+  width: 100%;
+  padding: 9px;
+  margin: 10px 0;
+  font-size: 16px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  box-sizing: border-box; /* Ensures padding doesn't break width */
+}
 
-    width: 100%;
-    padding: 9px;
-    margin: 15px 0 10px;
-    font-size: 16px;
-    border: 1px solid #ccc;
-    border-radius: 4px;
-    }
+button {
+  width: 100%;
+  background-color: #28a745;
+  color: white;
+  font-size: 16px;
+  padding: 10px 0;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  margin-top: 15px;
+}
 
-    button {
-    width: 100%;
-    background-color: #28a745;
-    color: white;
-    font-size: 16px;
-    padding: 10px 0;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-    margin-top: 15px;
-    }
+button:disabled {
+  background-color: #6c757d;
+  cursor: not-allowed;
+}
 
-    button:disabled {
-    background-color: #6c757d;
-    cursor: not-allowed;
-    }
-
-    p {
-    margin-top: 15px;
-    font-size: 14px;
-    }
-
-    .error {
-    color: #d93025;
-    }
-
-    .success {
-    color: #28a745;
-    }
+.error { color: #d93025; font-size: 14px; margin-top: 10px; }
+.success { color: #28a745; font-size: 14px; margin-top: 10px; }
 </style>

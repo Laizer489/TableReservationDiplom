@@ -2,148 +2,215 @@
 import { ref, onMounted } from 'vue';
 import axios from 'axios';
 
-</script>
+const reservations = ref([]); 
+const isLoading = ref(false);
+const API_BASE_URL = 'https://localhost:7212/api/Reservation';
 
-<script>
-const reservations = ref([]); // ref для реактивности
-export default {
-  name: 'ReservationManagement',
-  data() {
-    return {
-      reservations: [],
-    };
-  },
-  mounted() {
-    this.fetchReservations();
-  },
-  methods: {
-    fetchReservations() {
-      axios.get('https://localhost:7212/api/Reservation/Получить брони')
-        .then(response => {
-          const allReservations = response.data;
-          const today = new Date();
-          today.setHours(0, 0, 0, 0); // Обнуляем время для сравнения с началом дня
+const formatDateTime = (dateTimeString) => {
+  const options = { year: 'numeric', month: '2-digit', day: '2-digit' };
+  return new Date(dateTimeString).toLocaleString('ru-RU', options);
+};
 
-          const nextWeek = new Date(today);
-          nextWeek.setDate(today.getDate() + 7); // Следующая неделя
+const getCustomerName = (customerId) => {
+  return "Клиент #" + customerId;
+};
 
-          // Фильтруем бронирования:
-          // 1. Начинаются сегодня или позже.
-          // 2. Не позднее, чем через 7 дней от сегодня.
-          reservations.value = allReservations.filter(reservation => {
-            const reservationDate = new Date(reservation.ReservationDate);
-            return reservationDate >= today && reservationDate < nextWeek;
-          });
-        })
-        .catch(error => console.error('Ошибка получения бронирований:', error));
-    },
-    confirmReservation(reservationId, stautsName = "Подтверждён") {
-      axios.put(`https://localhost:7212/api/Reservation/Обновление статуса?id=${reservationId}&status=${stautsName}`) // Предполагается, что это PUT запрос для обновления статуса
-        .then(() => {
-          this.fetchReservations(); // Обновляем список после подтверждения
-        })
-        .catch(error => console.error('Ошибка подтверждения бронирования:', error));
-    },
+const fetchReservations = async () => {
+  isLoading.value = true;
+  try {
+    const response = await axios.get(`${API_BASE_URL}/Получить%20брони`);
+    const allReservations = response.data;
     
-    getCustomerName(customerId) {
-      return "Клиент #" + customerId;
-    },
-    formatDateTime(dateTimeString) {
-        const options = { year: 'numeric', month: '2-digit', day: '2-digit'};
-        return new Date(dateTimeString).toLocaleString('ru-RU', options);
-    }
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const nextWeek = new Date(today);
+    nextWeek.setDate(today.getDate() + 7);
+
+    const groups = {};
+
+    allReservations.forEach(res => {
+      const resDate = new Date(res.ReservationDate);
+      if (resDate < today || resDate >= nextWeek) return;
+
+      // The fingerprint is the "Key" to the booking
+      const fingerprint = `${res.ReservationDate}_${res.ReservationStartTime}_${res.ReservationUserPhone}`;
+      
+      if (!groups[fingerprint]) {
+        groups[fingerprint] = {
+          id: res.ReservationId, // This is the ID of the first entry
+          date: res.ReservationDate,
+          time: res.ReservationStartTime,
+          phone: res.ReservationUserPhone,
+          userDisplay: getCustomerName(res.ReservationUserId),
+          status: res.ReservationStatus,
+          // We store all rows in an array so we can see all tables
+          rows: [] 
+        };
+      }
+      // Add every table/row to this group
+      groups[fingerprint].rows.push(res);
+    });
+
+    reservations.value = Object.values(groups);
+  } catch (error) {
+    console.error('Ошибка получения бронирований:', error);
+  } finally {
+    isLoading.value = false;
   }
 };
+
+// NEW: The function now loops through ALL rows in the group
+const confirmGroupReservation = async (group) => {
+  isLoading.value = true;
+  try {
+    // We loop through every reservation row in this group
+    // This ensures all tables in the group are updated to "Подтверждён"
+    const promises = group.rows.map(row => {
+      return axios.put(`${API_BASE_URL}/Обновление%20статуса?id=${row.ReservationId}&status=${encodeURIComponent("Подтверждён")}`);
+    });
+
+    // Wait for all API calls to finish
+    await Promise.all(promises);
+    
+    // Refresh the list so the UI updates
+    await fetchReservations();
+  } catch (error) {
+    console.error('Ошибка подтверждения группы:', error);
+  } finally {
+    isLoading.value = false;
+  }
+};
+
+onMounted(() => {
+  fetchReservations();
+});
 </script>
 
 <template>
   <div class="reservations-section">
-    <h2>Менеджер бронирований</h2>
+    <h2 class="title">Менеджер бронирований</h2>
 
-    <div class="reservations-list">
-      <h3>Бронирования на следующую неделю</h3>
-      <ul v-if="reservations.length > 0">
-        <li v-for="reservation in reservations" :key="reservation.ReservationId">
-          <span>
-            ID: {{ reservation.ReservationId }},
-            {{ getCustomerName(reservation.ReservationUserId) }},
-            Стол №{{ reservation.ReservationTableId }},
-            Время: {{ formatDateTime(reservation.ReservationDate) }}, {{ reservation.ReservationStartTime }}-{{ reservation.ReservatoinEndTime }}
-            Статус: {{ reservation.ReservationStatus }}
+    <div v-if="isLoading" class="loading">Обработка...</div>
+
+    <div v-else class="reservations-container">
+      <div v-if="reservations.length === 0" class="empty-msg">
+        Нет бронирований на следующую неделю.
+      </div>
+
+      <!-- The Loop is now over groups -->
+      <div v-for="group in reservations" :key="group.id" class="reservation-card">
+        <div class="card-header">
+          <span class="card-date">{{ formatDateTime(group.date) }}</span>
+          <span class="card-time">{{ group.time }}</span>
+          <span class="card-phone">📞 {{ group.phone }}</span>
+          <span :class="['status-badge', group.status]">
+            {{ group.status }}
           </span>
-          <!-- Кнопка "Подтвердить" -->
-          <button @click="confirmReservation(reservation.ReservationId)">Подтвердить</button>
-        </li>
-      </ul>
-      <p v-else>Нет бронирований на следующую неделю.</p>
+        </div>
+        
+        <div class="card-body">
+          <p><strong>Заказ:</strong> {{ group.userDisplay }}</p>
+          <p class="table-info">
+            Столы: <span class="table-number">{{ group.rows.map(r => '№' + r.ReservationTableId).join(', ') }}</span>
+          </p>
+          <p class="small-text">Кол-во персон: {{ group.rows[0].ReservationPersons }}</p>
+        </div>
+
+        <div class="card-footer">
+          <!-- Clicking this confirms the ENTIRE group -->
+          <button @click="confirmGroupReservation(group)" :disabled="group.status === 'Подтверждён'">
+            {{ group.status === 'Подтверждён' ? 'Подтверждено' : 'Подтвердить заказ' }}
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 </template>
 
-
 <style scoped>
-h2 {
-  text-align: center;
-  margin-bottom: 25px;
-  color: #444;
-}
-
 .reservations-section {
-  margin-bottom: 30px;
   padding: 20px;
-  border: 1px solid #ddd;
-  border-radius: 8px;
-  background-color: #fff;
+  background-color: #f8f9fa;
+  min-height: 100vh;
 }
 
-.reservations-section h3 {
-  margin-top: 0;
-  margin-bottom: 20px;
-  color: #555;
-  border-bottom: 1px solid #eee;
-  padding-bottom: 10px;
-}
-
-.reservations-list ul {
-  list-style: none;
-  padding: 0;
-}
-
-.reservations-list li {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 12px;
-  margin-bottom: 8px;
-  border: 1px solid #eee;
-  border-radius: 4px;
-  background-color: #fdfdfd;
-  transition: box-shadow 0.2s ease;
-}
-
-.reservations-list li:hover {
-  box-shadow: 0 2px 5px rgba(0,0,0,0.05);
-}
-
-.reservations-list li span {
-  flex-grow: 1;
-  margin-right: 15px;
+.title {
+  text-align: center;
   color: #333;
 }
 
-/* Стиль для кнопки "Подтвердить" */
-.reservations-list button {
-  padding: 8px 15px;
-  background-color: #28a745; /* Зеленый цвет для подтверждения */
-  color: white;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  transition: background-color 0.3s ease;
-  flex-shrink: 0;
+.reservations-container {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  max-width: 600px;
+  margin: 0 auto;
 }
 
-.reservations-list button:hover {
-  background-color: #218838; /* Более темный зеленый при наведении */
+.reservation-card {
+  background: white;
+  border-radius: 10px;
+  border: 1px solid #ddd;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+  overflow: hidden;
+}
+
+.card-header {
+  padding: 10px 15px;
+  background-color: #f1f1f1;
+  border-bottom: 1px solid #ddd;
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.85rem;
+}
+
+.card-body {
+  padding: 15px;
+}
+
+.table-info {
+  font-weight: bold;
+  color: #d9534f; /* Red color for table numbers */
+}
+
+.small-text {
+  font-size: 0.8rem;
+  color: #888;
+}
+
+.status-badge {
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 0.8rem;
+}
+
+.status-badge.Подтверждён { background: #d4edda; color: #155724; }
+.status-badge.Не\0020\0020оплачен { background: #fff3cd; color: #856404; }
+
+.card-footer {
+  padding: 10px 15px;
+  background-color: #f8f9fa;
+  text-align: right;
+}
+
+button {
+  padding: 8px 16px;
+  border-radius: 5px;
+  border: none;
+  background-color: #28a745;
+  color: white;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+button:disabled {
+  background-color: #ccc;
+  cursor: not-allowed;
+}
+
+.loading, .empty-msg {
+  text-align: center;
+  margin-top: 50px;
+  color: #666;
 }
 </style>
