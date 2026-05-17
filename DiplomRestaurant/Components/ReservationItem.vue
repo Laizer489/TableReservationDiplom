@@ -23,27 +23,30 @@ const isUnpaid = computed(() => {
 });
 
 const handleCancel = () => {
-  emit('cancel', props.reservation.ReservationId);
+  emit('cancel', props.reservation.items);
 };
 
 const handlePay = () => {
-  emit('pay', props.reservation.ReservationId)
+  emit('pay', props.reservation.items)
 }
 </script>
 
 <template>
-  <div class="reservation-item">
-    <h4>Бронирование №{{ reservation.reservationNumber }}</h4>
-    <p><strong>Столик:</strong> {{ reservation.ReservationTableId }}</p>
-    <p><strong>Тип столика:</strong> {{ reservation.Reservation_TableType || 'Не указан' }}</p>
-    <p><strong>Кол-во человек:</strong> {{ reservation.ReservationPersons }}</p>
-    <p><strong>Дата:</strong> {{ reservation.ReservationDate }}</p>
-    <p><strong>Время:</strong> {{ reservation.ReservationStartTime }} - {{ reservation.ReservatoinEndTime }}</p>
-    <p><strong>Статус:</strong> 
-      <span :class="['status', reservation.ReservationStatus.toLowerCase().replace(/\s/g, '_')]">
-        {{ reservation.ReservationStatus }}
-      </span>
-    </p>
+  <div class="reservation-item group-item">
+    <h4 class="group-header">
+      Бронирование (Группа)
+    </h4>
+    <p><strong>Дата:</strong> {{ reservation.ReservationDate }} {{ reservation.ReservationStartTime }} - {{ reservation.ReservatoinEndTime }}</p>
+    <p><strong>Всего человек:</strong> {{ reservation.totalPersons }}</p>
+    <p class="item-count">Столиков в заказе: {{ reservation.items.length }}</p>
+    <p>Статус: {{ reservation.ReservationStatus }}</p>
+    
+    <div class="group-details">
+       <!-- You can list individual tables here if you want -->
+       <small v-for="item in reservation.items" :key="item.ReservationId">
+         Стол №{{ item.ReservationTableId }}
+       </small>
+    </div>
     
     <div class="actions">
       <!-- Cancel Button -->
@@ -135,5 +138,18 @@ button:disabled {
 
 .status.оплачен {
   color: #27ae60; /* Green for paid */
+}
+
+.group-item {
+  border: 2px solid #2ecc71; /* Green border to signify a group/batch */
+  background-color: #f0fff4;
+}
+.group-header {
+  color: #27ae60;
+  margin-bottom: 5px;
+}
+.item-count {
+  font-size: 0.8em;
+  color: #666;
 }
 </style>

@@ -18,10 +18,11 @@ const userId = ref($cookies.get('user_id'));
 // Base API URL for easier maintenance
 const API_BASE = 'https://localhost:7212/api';
 
-const payReservation = async (reservationId) => {
+const payReservation = async (reservationese) => {
   try {
-    // We send 'Оплачен' as the new status
-    await axios.put(`${API_BASE}/Reservation/Обновление статуса?id=${reservationId}&status=Оплачен`);
+    for (const res of reservationese){
+      await axios.put(`${API_BASE}/Reservation/Обновление статуса?id=${res.ReservationId}&status=Оплачен`);
+    }
     
     alert('Оплата прошла успешно!');
 
@@ -45,25 +46,46 @@ const fetchReservationHistory = async () => {
   errorReservations.value = null;
   try {
     const response = await axios.get(`${API_BASE}/Reservation/Получить бронь пользователя?userId=${userId.value}`);
+    const activeReservations = response.data.filter(res => res.ReservationStatus !== 'Отменён');
+    
+    const groups = {};
 
-    const activeReservations = response.data.filter(res => 
-      res.ReservationStatus !== 'Отменён'
-    );
-    reservations.value = activeReservations.map((res, index) => ({
-      ...res,
-      reservationNumber: index + 1
-    }));
+    activeReservations.forEach(res => {
+      const groupKey = `${res.ReservationDate}_${res.ReservationStartTime}_${res.ReservatoinEndTime}_${userId.value}_${res.ReservationStatus}`;
+      
+      if (!groups[groupKey]) {
+        groups[groupKey] = {
+          ...res,
+          isGroup: true,
+          items: [res],
+          totalPersons: res.ReservationPersons,
+        };
+      } else {
+        groups[groupKey].items.push(res);
+        groups[groupKey].totalPersons = res.ReservationPersons;
+      }
+    });
+     
+    const visibleGroups = Object.values(groups).filter(group => {
+        return group.items.length > 0;
+    });
+
+    reservations.value = visibleGroups;
+
   } catch (error) {
-    console.error('Ошибка получения списка брони:', error);
+    console.error('Ошибка:', error);
     errorReservations.value = error.message;
   } finally {
     loadingReservations.value = false;
   }
 };
 
-const handleCancelReservation = async (reservationId) => {
+const handleCancelReservation = async (group) => {
   try {
-    await axios.put(`${API_BASE}/Reservation/Обновление статуса?id=${reservationId}&status=Отменён`);
+    for (const res of group)
+    {
+      await axios.put(`${API_BASE}/Reservation/Обновление статуса?id=${res.ReservationId}&status=Отменён`);
+    }
     alert('Бронирование успешно отменено!');
     await fetchReservationHistory();
   } catch (error) {
@@ -111,7 +133,7 @@ onMounted(() => {
       v-else
       :reservations="reservations"
       @cancel-reservation="handleCancelReservation"
-      @pay-reservation="payReservation"
+      @pay-group="payReservation"
     />
   </div>
 </template>

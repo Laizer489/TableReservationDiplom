@@ -16,49 +16,45 @@ const upcomingReservation = computed(() => {
   const oneWeekFromNow = new Date();
   oneWeekFromNow.setDate(now.getDate() + 7);
 
-  // Find a reservation where the date is between 'now' and '7 days from now'
-  // AND the status is NOT 'отменена' (cancelled)
   return props.reservations.find(res => {
     const resDate = new Date(res.ReservationDate);
     return resDate > now && resDate <= oneWeekFromNow && res.ReservationStatus !== 'Отменён';
   });
 });
 
-const emit = defineEmits(['cancel-reservation', 'pay-reservation']);
+const emit = defineEmits(['cancel-reservation', 'pay-group']);
 
-const onCancelReservation = (reservationId) => {
+const onCancelReservation = (group) => {
   const confirmation = confirm("Вы точно хотите отменить бронь?");
   if (confirmation) {
-    emit('cancel-reservation', reservationId);
+    emit('cancel-reservation', group);
   }
 };
 
-const onPayReservation = (reservationId) => {
+const onPayGroupReservation = (group) => {
   const payed = confirm("Подтверждаете оплату данного бронирования?");
   if (payed) {
-    emit('pay-reservation', reservationId)
+    emit('pay-group', group)
   }
 }
 </script>
 
 <template>
   <div class="reservation-history">
-    
     <UpcomingReminder 
       v-if="upcomingReservation" 
       :reservation="upcomingReservation" 
     />
 
-    <h2 v-if="reservations.length === 0">История бронирований</h2>
+    <div v-if="reservations.length === 0">У вас пока нет бронирований.</div>
     
     <div v-else class="history-list">
-       <!-- We still show the history, but the UI is cleaner -->
        <ReservationItem
-        v-for="reservation in reservations"
-        :key="reservation.ReservationId"
-        :reservation="reservation"
+        v-for="group in reservations"
+        :key="group.ReservationId" 
+        :reservation="group" 
         @cancel="onCancelReservation"
-        @pay="onPayReservation" 
+        @pay="onPayGroupReservation" 
         />
     </div>
   </div>
