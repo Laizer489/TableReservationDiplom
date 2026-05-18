@@ -13,16 +13,24 @@ const emit = defineEmits(['open-details']);
 const handleDetails = () => {
     emit('open-details', props.dish);
 };
+
+const handleImageError = (event) => {
+    event.target.src = '../Resources/imgs/placeholder.jpg';
+};
 </script>
 
 <template>
     <div class="item-card">
-        <img v-if="dish.DishPhoto" :src="`../Resources/imgs/${dish.DishPhoto}`" alt="Dish Photo" class="dish-photo">
+        <img 
+            :src="`../Resources/imgs/${dish.DishPhoto}`" 
+            @error="handleImageError"
+            alt="Dish Photo" 
+            class="dish-photo"
+        >
         <div class="item-details">
             <h3 class="dish-name">{{ dish.DishName }}</h3>
             <p class="dish-price">Цена: Р{{ dish.DishPrice }}</p>
             
-            <!-- New Details Button -->
             <button class="details-btn" @click="handleDetails">Подробнее</button>
         </div>
     </div>

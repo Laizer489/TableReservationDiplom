@@ -17,6 +17,10 @@ const emit = defineEmits(['close']);
 const closeModal = () => {
     emit('close');
 };
+
+const handleImageError = (event) => {
+    event.target.src = '../Resources/imgs/placeholder.jpg';
+};
 </script>
 
 <template>
@@ -26,7 +30,12 @@ const closeModal = () => {
             <button class="close-btn" @click="closeModal">&times;</button>
             
             <div class="modal-body">
-                <img :src="`../Resources/imgs/${dish.DishPhoto}`" alt="Dish Photo" class="modal-image">
+                <img 
+                    :src="`../Resources/imgs/${dish.DishPhoto}`" 
+                    @error="handleImageError"
+                    alt="Dish Photo" 
+                    class="modal-image"
+                >
                 
                 <div class="modal-text">
                     <h2 class="modal-title">{{ dish.DishName }}</h2>

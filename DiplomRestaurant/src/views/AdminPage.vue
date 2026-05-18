@@ -17,6 +17,7 @@ onMounted(() => {
         router.push('/Catalog');
     } else {
         isAdmin.value = true;
+        router.push('/AdminPage/TableManagement')
     }
 });
 
@@ -58,10 +59,9 @@ const navigateTo = (path) => {
   background-color: #f0f2f5;
 }
 
-/* Sidebar Styling */
 .admin-sidebar {
-  width: 250px; /* Fixed width for the sidebar */
-  background-color: #343a40; /* Dark professional color */
+  width: 250px;
+  background-color: #343a40;
   color: white;
   display: flex;
   flex-direction: column;

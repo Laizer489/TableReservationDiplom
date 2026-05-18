@@ -1,130 +1,159 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import axios from 'axios';
-</script>
 
-<script>
-      const users = ref([]);
-      const newUserName = ref('');
-      const newUserSurname = ref('');
-      const newUserPatronymic = ref('');
-      const newUserPhoneNumber = ref('');
-      const newUserEmail = ref('');
-      const newUserPassword = ref('');
-      const selectedRoleId = ref();
-      const roles = ref([]);
-    export default {
-  name: 'UserManagement',
-  data() {
-    onMounted(() => {
-      this.fetchUsers();
-      this.fetchRoles();
-    });
-  },
-  methods:{
+// Reactive state
+const users = ref([]);
+const roles = ref([]);
+const newUserName = ref('');
+const newUserSurname = ref('');
+const newUserPatronymic = ref('');
+const newUserPhoneNumber = ref('');
+const newUserEmail = ref('');
+const newUserPassword = ref('');
+const selectedRoleId = ref('');
 
-    fetchUsers() {
-      axios.get('https://localhost:7212/api/User/Получить пользователей')
-      .then(response => {
-        users.value = response.data;
-      })
-      .catch(error => console.error('Error fetching users:', error));
-    },
-    
-    fetchRoles() {
-      axios.get('https://localhost:7212/api/TableReservationMain/Получить роли')
-      .then(response => {
-          roles.value = response.data;
-        })
-        .catch(error => console.error('Error fetching roles:', error));
-      },
+// API Base URL (Good practice to keep this in a constant or env variable)
+const API_BASE = 'https://localhost:7212/api';
+
+// Fetching data
+const fetchUsers = async () => {
+  try {
+    const response = await axios.get(`${API_BASE}/User/Получить пользователей`);
+    users.value = response.data;
+  } catch (error) {
+    console.error('Error fetching users:', error);
+  }
+};
+
+const fetchRoles = async () => {
+  try {
+    const response = await axios.get(`${API_BASE}/TableReservationMain/Получить роли`);
+    roles.value = response.data;
+  } catch (error) {
+    console.error('Error fetching roles:', error);
+  }
+};
+
+// Adding a user
+const addUser = async () => {
+  // Validation check
+  if (newUserName.value && newUserSurname.value && newUserEmail.value && newUserPassword.value && selectedRoleId.value) {
+    try {
+      await axios.post(`${API_BASE}/User/Новый пользователь`, {
+        name: newUserName.value,
+        surname: newUserSurname.value,
+        patronymic: newUserPatronymic.value,
+        phone: newUserPhoneNumber.value,
+        email: newUserEmail.value,
+        password: newUserPassword.value,
+        roleId: selectedRoleId.value
+      });
       
-      addUser() {
-        if (newUserName.value && newUserSurname.value && newUserEmail.value && newUserPassword.value && selectedRoleId.value) {
-          axios.post('https://localhost:7212/api/User/Новый пользователь', { 
-            name: newUserName.value,
-            surname: newUserSurname.value,
-            patronomic: newUserPatronymic.value,
-            phone: newUserPhoneNumber.value,
-            email: newUserEmail.value,
-            password: newUserPassword.value,
-            roleId: selectedRoleId.value
-          })
-          .then(() => {
-            this.fetchUsers();
-            this.clearUserForm(); 
-          })
-          .catch(error => console.error('Error adding User:', error));
-        }
-      },
-      
-      deleteUser(userId) {
-        axios.delete(`https://localhost:7212/api/User/Удалить пользователя?id=${userId}`) 
-        .then(() => {
-          this.fetchUsers();
-        })
-        .catch(error => console.error('Error deleting User:', error));
-      },
-      
-      getRoleName(roleId){
-        const role = roles.value.find((r) => r.RoleId === roleId);
-        return role ? role.RoleName : "Неизвестный";
-      },
-      
-      clearUserForm(){
-        newUserName.value = '';
-        newUserSurname.value = '';
-        newUserPatronymic.value = '';
-        newUserPhoneNumber.value = '';
-        newUserEmail.value = '';
-        newUserPassword.value = '';
-        selectedRoleId.value = undefined;
-      }
+      // Refresh list and clear form after success
+      await fetchUsers();
+      clearUserForm();
+    } catch (error) {
+      console.error('Error adding User:', error);
+      alert('Ошибка при добавлении пользователя');
     }
-  };
+  } else {
+    alert('Пожалуйста, заполните все обязательные поля');
+  }
+};
+
+const toggleUserStatus = async (userId, userStatus) => {
+  const mes = ref('')
+  if (userStatus == 'Активен'){
+    mes.value = 'Вы уверены, что хотите заблокировать этого пользователя?'
+  }
+  else {
+    mes.value = 'Вы уверены, что хотите разблокировать этого пользователя?'
+  }
+  if (confirm(mes.value)) {
+    try {
+      await axios.delete(`${API_BASE}/User/Удалить пользователя?id=${userId}`);
+      await fetchUsers();
+    } catch (error) {
+      console.error('Error toggling User:', error);
+    }
+  }
+};
+
+// Helper to get role name for display
+const getRoleName = (roleId) => {
+  const role = roles.value.find((r) => r.RoleId === roleId);
+  return role ? role.RoleName : "Неизвестный";
+};
+
+// Reset form fields
+const clearUserForm = () => {
+  newUserName.value = '';
+  newUserSurname.value = '';
+  newUserPatronymic.value = '';
+  newUserPhoneNumber.value = '';
+  newUserEmail.value = '';
+  newUserPassword.value = '';
+  selectedRoleId.value = '';
+};
+
+onMounted(() => {
+  fetchUsers();
+  fetchRoles();
+});
 </script>
 
 <template>
   <div class="user-section">
     <h2>Менеджер пользователей</h2>
 
-    <h3>Добавить пользователя</h3>
-    <div class="add-user-form">
-      <label for="name">Имя:</label>
-      <input type="text" id="name" v-model="newUserName">
+    <div class="add-user-form-container">
+      <h3>Добавить пользователя</h3>
+      <div class="add-user-form">
+        <label>Имя:</label>
+        <input type="text" v-model="newUserName">
 
-      <label for="surname">Фамилия:</label>
-      <input type="text" id="surname" v-model="newUserSurname">
+        <label>Фамилия:</label>
+        <input type="text" v-model="newUserSurname">
 
-      <label for="patronymic">Отчество:</label>
-      <input type="text" id="patronymic" v-model="newUserPatronymic">
+        <label>Отчество:</label>
+        <input type="text" v-model="newUserPatronymic">
 
-      <label for="phoneNumber">Номер телефона:</label>
-      <input type="tel" id="phoneNumber" v-model="newUserPhoneNumber">
+        <label>Номер телефона:</label>
+        <input type="tel" v-model="newUserPhoneNumber">
 
-      <label for="email">Адрес электронной почты:</label>
-      <input type="email" id="email" v-model="newUserEmail">
+        <label>Адрес электронной почты:</label>
+        <input type="email" v-model="newUserEmail">
 
-      <label for="password">Пароль:</label>
-      <input type="password" id="password" v-model="newUserPassword">
+        <label>Пароль:</label>
+        <input type="password" v-model="newUserPassword">
 
-      <label for="roleId">Роль:</label>
-      <select id="roleId" v-model="selectedRoleId">
-        <option disabled value="">Выберите роль</option>
-        <option :value="role.RoleId" v-for="role in roles" :key="role.RoleId">{{ role.RoleName }}</option>
-      </select>
+        <label>Роль:</label>
+        <select v-model="selectedRoleId">
+          <option disabled value="">Выберите роль</option>
+          <option v-for="role in roles" :key="role.RoleId" :value="role.RoleId">
+            {{ role.RoleName }}
+          </option>
+        </select>
 
-      <button @click="addUser">Добавить пользователя</button>
+        <button @click="addUser">Добавить пользователя</button>
+      </div>
     </div>
 
     <div class="existing-users-list">
       <h3>Существующие пользователи</h3>
       <ul>
-        <li v-for="user in users" :key="user.userId">
-          <span>
-            {{ user.UserName }} {{ user.UserSurname }}, Почта: {{ user.UserMail }}, Роль: {{ getRoleName(user.UserRoleId) }}
+        <li v-for="user in users" :key="user.UserId">
+          <span :class="{ 'text-inactive': user.UserStatus === 'Не активен' }">
+            {{ user.UserName }} {{ user.UserSurname }} 
+            <small>({{ user.UserStatus }})</small> 
+            | Почта: {{ user.UserMail }} | Роль: {{ getRoleName(user.UserRoleId) }}
           </span>
-          <button @click="deleteUser(user.UserId)">Удалить</button>
+          
+          <!-- The button text is dynamic based on the user status -->
+          <button @click="toggleUserStatus(user.UserId, user.UserStatus)" class="status-btn">
+            {{ user.UserStatus === 'Активен' ? 'Заблокировать' : 'Разблокировать' }}
+          </button>
         </li>
       </ul>
     </div>
@@ -173,19 +202,24 @@ h2 {
 .add-user-form input[type="number"],
 .add-user-form input[type="email"],
 .add-user-form input[type="tel"],
-.add-user-form input[type="password"],
+.add-user-form input[type="password"] {
+  padding: 10px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  width: 95%;
+}
 .add-user-form select {
   padding: 10px;
   border: 1px solid #ccc;
   border-radius: 4px;
-  width: 100%;
+  width: 99%;
 }
 
 .add-user-form button {
   grid-column: 1 / -1;
   margin-top: 10px;
   padding: 12px 25px;
-  background-color: #007bff;
+  background-color: #28a745;
   color: white;
   border: none;
   border-radius: 4px;
@@ -195,7 +229,7 @@ h2 {
 }
 
 .add-user-form button:hover {
-  background-color: #0056b3;
+  background-color: #218838;
 }
 
 .existing-users-list ul {
@@ -213,6 +247,7 @@ h2 {
   border-radius: 4px;
   background-color: #fdfdfd;
   transition: box-shadow 0.2s ease;
+  
 }
 
 .existing-users-list li:hover {
@@ -239,4 +274,25 @@ h2 {
 .existing-users-list button:hover {
   background-color: #c82333;
 }
+
+.text-inactive {
+  color: #dc3545;
+  font-style: italic;
+}
+
+.status-btn {
+  padding: 8px 15px;
+  background-color: #6c757d; /* Gray color for "Toggle" action */
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+  flex-shrink: 0;
+}
+
+.status-btn:hover {
+  background-color: #5a6268;
+}
+
 </style>
