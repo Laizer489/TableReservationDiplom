@@ -58,7 +58,6 @@ const handlePay = () => {
         Отменить
       </button>
 
-      <!-- Pay Button: Only shows if status is 'Не оплачен' -->
       <button
         v-if="isUnpaid"
         @click="handlePay"
