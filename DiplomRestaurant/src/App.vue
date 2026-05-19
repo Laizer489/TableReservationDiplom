@@ -40,9 +40,6 @@ const setUserCookie = (customer) => {
   $cookies.set("user_email", customer.UserMail, '30d');
 };
 
-/**
- * Triggered when clicking the profile icon
- */
 const toggleModal = () => {
   if (!$cookies.get("user_id")) {
     // If user is not logged in, show the login modal
@@ -55,9 +52,6 @@ const toggleModal = () => {
   showRegistration.value = false;
 };
 
-/**
- * Redirects to Registration Page
- */
 const toggleRegistration = () => {
   showRegistration.value = true;
 };

@@ -61,13 +61,10 @@ const sendLoginCredentials = async () => {
 
     const data = response.data;
 
-    // If the API returns success (adjust based on your actual C# response)
     if (data && (data.success || data.UserId)) {
       success.value = true;
       message.value = data.message || 'Авторизация успешна!';
-      
-      // VERY IMPORTANT: Save the user session!
-      // If your API returns a token or UserId, save it here.
+
       if (data.UserId) {
         $cookies.set('user_id', data.UserId, '30d');
       }
@@ -88,7 +85,6 @@ const sendLoginCredentials = async () => {
 </script>
 
 <template>
-  <!-- Teleport moves the modal to the body to avoid z-index issues -->
   <teleport to="body">
     <div v-if="show" class="modal-overlay" @click.self="closeModal">
       <div class="modal">
@@ -150,7 +146,7 @@ const sendLoginCredentials = async () => {
 .close-btn {
   position: absolute;
   top: 10px;
-  right: 15px; /* Fixed: moved inside the modal for better UX */
+  right: -150px;
   font-size: 24px;
   background: transparent;
   border: none;
@@ -181,9 +177,9 @@ button {
   transition: background 0.2s;
 }
 
-button:hover {
+/* button:hover {
   background-color: #218838;
-}
+} */
 
 button:disabled {
   background-color: #6c757d;
