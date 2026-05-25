@@ -39,6 +39,7 @@ const navigateTo = (path) => {
         <router-link to="/AdminPage/ReservationManagement">Менеджер брони</router-link>
         <router-link to="/AdminPage/MenuManagement">Менеджер меню</router-link>
         <router-link to="/AdminPage/UserManagement">Менеджер пользователей</router-link>
+        <router-link to="/AdminPage/TableAnalytics">Аналитика столов</router-link>
       </div>
     </nav>
 
@@ -52,10 +53,9 @@ const navigateTo = (path) => {
 </template>
 
 <style scoped>
-/* The main container takes the full height of the screen */
 .admin-layout {
   display: flex;
-  min-height: 100vh; /* Full viewport height */
+  min-height: 100vh;
   background-color: #f0f2f5;
 }
 
@@ -79,11 +79,10 @@ const navigateTo = (path) => {
 
 .sidebar-links {
   display: flex;
-  flex-direction: column; /* Makes the links stack vertically */
+  flex-direction: column;
   padding: 10px 0;
 }
 
-/* Link styling inside the sidebar */
 .sidebar-links a {
   padding: 15px 20px;
   text-decoration: none;
@@ -97,18 +96,16 @@ const navigateTo = (path) => {
   color: white;
 }
 
-/* Highlight the active route */
 .sidebar-links a.router-link-active {
   background-color: #007bff;
   color: white;
   font-weight: bold;
 }
 
-/* Main Content Area */
 .admin-content {
-  flex-grow: 1; /* Takes up all remaining space to the right */
+  flex-grow: 1;
   padding: 20px;
-  overflow-y: auto; /* Allows content to scroll if it's long */
+  overflow-y: auto;
 }
 
 .content-wrapper {
@@ -119,7 +116,6 @@ const navigateTo = (path) => {
   min-height: 80vh;
 }
 
-/* Responsive: If screen is small, move sidebar to top */
 @media (max-width: 768px) {
   .admin-layout {
     flex-direction: column;

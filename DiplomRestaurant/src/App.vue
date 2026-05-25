@@ -27,9 +27,6 @@ const handleSuccess = (data) => {
   alert("Добро пожаловать, " + data.UserName);
 };
 
-/**
- * Sets user information in browser cookies
- */
 const setUserCookie = (customer) => {
   $cookies.set("user_id", customer.UserId, '30d');
   $cookies.set("user_name", customer.UserName, '30d');
@@ -42,13 +39,10 @@ const setUserCookie = (customer) => {
 
 const toggleModal = () => {
   if (!$cookies.get("user_id")) {
-    // If user is not logged in, show the login modal
     modalVisible.value = true;
   } else {
-    // If user is already logged in, redirect to Profile
     router.push('/Profile');
   }
-  // Reset registration toggle whenever modal opens
   showRegistration.value = false;
 };
 
@@ -88,7 +82,7 @@ const closeModal = () => {
         @register="toggleRegistration" 
       />
 
-      <!-- Registration Modal (If you decide to use it as a modal instead of a page) -->
+      <!-- Registration Modal -->
       <Modal_Registration
         :show="modalVisible && showRegistration"
         @close="closeModal" 
@@ -100,13 +94,12 @@ const closeModal = () => {
     </main>
 
     <footer class="footer">
-      <p>&copy; 2023 Название Ресторана. Все права защищены.</p>
+      <p>&copy; 2026 Ресторан "АААА". Все права защищены.</p>
     </footer>
   </div>
 </template>
 
 <style scoped>
-/* Your CSS remains largely the same, I've just cleaned up the structure */
 .page-wrapper {
   display: flex;
   flex-direction: column;
