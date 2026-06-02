@@ -40,6 +40,7 @@ const navigateTo = (path) => {
         <router-link to="/AdminPage/MenuManagement">Менеджер меню</router-link>
         <router-link to="/AdminPage/UserManagement">Менеджер пользователей</router-link>
         <router-link to="/AdminPage/TableAnalytics">Аналитика столов</router-link>
+        <router-link to="/AdminPage/DishAnalytics">Аналитика столов</router-link>
       </div>
     </nav>
 

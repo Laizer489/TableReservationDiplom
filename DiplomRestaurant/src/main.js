@@ -14,6 +14,7 @@ import UserManagement from './views/UserManagement.vue'
 import MenuManagement from './views/MenuManagement.vue'
 import ReservationManagement from './views/ReservationManagement.vue'
 import TableAnalytics from './views/TableAnalytics.vue'
+import DishAnalytics from './views/DishAnalytics.vue'
 
 const routes = [
     { path: '/', redirect: "/Catalog"},
@@ -24,7 +25,8 @@ const routes = [
         { path: '/AdminPage/UserManagement', component: UserManagement},
         { path: '/AdminPage/MenuManagement', component: MenuManagement},
         { path: '/AdminPage/ReservationManagement', component: ReservationManagement},
-        { path: '/AdminPage/TableAnalytics', component: TableAnalytics}
+        { path: '/AdminPage/TableAnalytics', component: TableAnalytics},
+        { path: '/AdminPage/DishAnalytics', component: DishAnalytics}
     ]},
     { path: '/RegistrationPage', component: RegistrationPage},
     { path: '/Profile', component: UserProfile}

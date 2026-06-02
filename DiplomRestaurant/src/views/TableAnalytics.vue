@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, watch } from 'vue';
 import axios from 'axios';
 // You will need to install: npm install chart.js vue-chartjs
 import { Bar } from 'vue-chartjs';
@@ -15,17 +15,30 @@ const loading = ref(false);
 
 const API_BASE_URL = 'https://localhost:7212/api';
 
-// This function fetches the reservation count per table for a specific range
+const setInitialDates = () => {
+  const now = new Date();
+  const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
+  const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+
+  startDate.value = firstDay.toISOString().split('T')[0];
+  endDate.value = lastDay.toISOString().split('T')[0];
+};
+
+watch(startDate, (newStart) => {
+  if (newStart && endDate.value < newStart) {
+    endDate.value = newContentLoaded; // Reset end date if it becomes invalid
+  }
+});
+
 const fetchTableStats = async () => {
   if (!startDate.value || !endDate.value) return;
   
   loading.value = true;
   try {
-    // Replace with your actual API URL
     const response = await axios.get(`${API_BASE_URL}/analytics/table-distribution-range`, {
       params: { start: startDate.value, end: endDate.value }
     });
-    tableStats.value = response.data; // Expecting [{ tableId: 1, count: 5 }, ...]
+    tableStats.value = response.data;
   } catch (error) {
     console.error("Error fetching table stats:", error);
   } finally {
@@ -33,11 +46,9 @@ const fetchTableStats = async () => {
   }
 };
 
-// This function fetches the yearly trend (Total reservations per month)
 const fetchYearlyTrend = async () => {
   try {
     const response = await axios.get(`${API_BASE_URL}/analytics/yearly-trend`);
-    // Data format expected: [{ month: 'Jan', count: 10 }, { month: 'Feb', count: 15 }]
     chartData.value = {
       labels: response.data.map(item => item.month),
       datasets: [
@@ -54,6 +65,7 @@ const fetchYearlyTrend = async () => {
 };
 
 onMounted(() => {
+  setInitialDates();
   fetchYearlyTrend();
 });
 </script>
@@ -65,8 +77,8 @@ onMounted(() => {
     <!-- Date Filter Section -->
     <div class="filter-card">
       <label>Выберите период:</label>
-      <input type="date" v-model="startDate" />
-      <input type="date" v-model="endDate" />
+       <input type="date" v-model="startDate" :max="endDate" />
+      <input type="date" v-model="endDate" :min="startDate" />
       <button @click="fetchTableStats" :disabled="loading">Применить</button>
     </div>
 
