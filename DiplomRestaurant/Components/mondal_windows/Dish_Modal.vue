@@ -24,7 +24,6 @@ const handleImageError = (event) => {
 </script>
 
 <template>
-    <!-- The Overlay/Backdrop -->
     <div v-if="isOpen" class="modal-overlay" @click.self="closeModal">
         <div class="modal-content">
             <button class="close-btn" @click="closeModal">&times;</button>

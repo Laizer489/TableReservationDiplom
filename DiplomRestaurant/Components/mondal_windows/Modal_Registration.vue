@@ -4,19 +4,15 @@ import axios from 'axios';
 import { VueCookies } from 'vue-cookies';
 import { useRouter } from 'vue-router';
 
-// Props to handle visibility from App.vue
 const props = defineProps({
   show: Boolean
 });
 
-// Emits to communicate with App.vue
 const emit = defineEmits(['close']);
 
-// Dependencies
 const router = useRouter();
 const cookies = inject<VueCookies>('$cookies');
 
-// Form State
 const userName = ref('');
 const userSurname = ref('');
 const userPatronomic = ref('');
@@ -24,12 +20,10 @@ const userPhone = ref('');
 const userMail = ref('');
 const userPassword = ref('');
 
-// UI State
 const errorMessage = ref('');
 const successMessage = ref('');
 const loading = ref(false);
 
-// Validation logic (Computed)
 const isFormValid = computed(() => {
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   return !!userName.value &&
@@ -39,7 +33,6 @@ const isFormValid = computed(() => {
          !!userPassword.value;
 });
 
-// Reset fields after success or error
 const clearFields = () => {
   userName.value = '';
   userSurname.value = '';
@@ -49,12 +42,10 @@ const clearFields = () => {
   userPassword.value = '';
 };
 
-// Handle closing the modal
 const closeModal = () => {
   emit('close');
 };
 
-// The Registration Logic
 const registerUser = async () => {
   errorMessage.value = '';
   successMessage.value = '';
@@ -73,15 +64,11 @@ const registerUser = async () => {
 
     const data = response.data;
 
-    // Note: Check your API response structure here. 
-    // If 'data' is not null, we assume success.
     if (data && data.UserId) {
-      // Success! Save to cookies if you want them logged in immediately
       $cookies.set('user_id', data.UserId, '30d');
       successMessage.value = 'Регистрация прошла успешно!';
       clearFields();
       
-      // Optional: Redirect after a short delay
       setTimeout(() => {
         router.push('/Profile');
         errorMessage.value = '';
@@ -94,7 +81,6 @@ const registerUser = async () => {
 
   } catch (error) {
     console.error("Registration Error:", error);
-    // Check if error has a response from the server
     errorMessage.value = error.response?.data?.message || "Ошибка сервера";
   } finally {
     loading.value = false;
@@ -103,7 +89,6 @@ const registerUser = async () => {
 </script>
 
 <template>
-  <!-- We use the 'show' prop to decide if the modal is visible -->
   <div v-if="show" class="modal-overlay" @click.self="closeModal">
     <div class="modal">
       <button class="close-btn" @click="closeModal">X</button>
@@ -130,7 +115,6 @@ const registerUser = async () => {
 </template>
 
 <style scoped>
-/* I've kept your styling but cleaned up the button/input logic */
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -168,7 +152,7 @@ input {
   font-size: 16px;
   border: 1px solid #ccc;
   border-radius: 4px;
-  box-sizing: border-box; /* Ensures padding doesn't break width */
+  box-sizing: border-box;
 }
 
 button {

@@ -21,7 +21,6 @@ onMounted(() => {
     }
 });
 
-// If you need to use functions in the template, they are accessible here
 const navigateTo = (path) => {
     router.push(path);
 };
@@ -29,7 +28,7 @@ const navigateTo = (path) => {
 
 <template>
   <div class="admin-layout">
-    <!-- Sidebar Navigation -->
+    <!-- Навигация -->
     <nav class="admin-sidebar">
       <div class="sidebar-header">
         <h3>Панель Администратора</h3>
@@ -39,12 +38,12 @@ const navigateTo = (path) => {
         <router-link to="/AdminPage/ReservationManagement">Менеджер брони</router-link>
         <router-link to="/AdminPage/MenuManagement">Менеджер меню</router-link>
         <router-link to="/AdminPage/UserManagement">Менеджер пользователей</router-link>
-        <router-link to="/AdminPage/TableAnalytics">Аналитика столов</router-link>
-        <router-link to="/AdminPage/DishAnalytics">Аналитика столов</router-link>
+        <router-link to="/AdminPage/TableAnalytics">Аналитика бронирований</router-link>
+        <router-link to="/AdminPage/DishAnalytics">Аналитика заказов</router-link>
       </div>
     </nav>
 
-    <!-- Main Content Area -->
+    <!-- Основная страница -->
     <main class="admin-content">
       <div class="content-wrapper">
         <router-view></router-view>

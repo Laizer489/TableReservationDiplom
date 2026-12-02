@@ -2,7 +2,6 @@
 import { ref, onMounted } from 'vue';
 import axios from 'axios';
 
-// Reactive state
 const users = ref([]);
 const roles = ref([]);
 const newUserName = ref('');
@@ -13,13 +12,11 @@ const newUserEmail = ref('');
 const newUserPassword = ref('');
 const selectedRoleId = ref('');
 
-// API Base URL (Good practice to keep this in a constant or env variable)
-const API_BASE = 'https://localhost:7212/api';
+const ApiBase = 'https://localhost:7212/api';
 
-// Fetching data
 const fetchUsers = async () => {
   try {
-    const response = await axios.get(`${API_BASE}/User/Получить пользователей`);
+    const response = await axios.get(`${ApiBase}/User/Получить пользователей`);
     users.value = response.data;
   } catch (error) {
     console.error('Error fetching users:', error);
@@ -28,19 +25,17 @@ const fetchUsers = async () => {
 
 const fetchRoles = async () => {
   try {
-    const response = await axios.get(`${API_BASE}/TableReservationMain/Получить роли`);
+    const response = await axios.get(`${ApiBase}/TableReservationMain/Получить роли`);
     roles.value = response.data;
   } catch (error) {
     console.error('Error fetching roles:', error);
   }
 };
 
-// Adding a user
 const addUser = async () => {
-  // Validation check
   if (newUserName.value && newUserSurname.value && newUserEmail.value && newUserPassword.value && selectedRoleId.value) {
     try {
-      await axios.post(`${API_BASE}/User/Новый пользователь`, {
+      await axios.post(`${ApiBase}/User/Новый пользователь`, {
         name: newUserName.value,
         surname: newUserSurname.value,
         patronymic: newUserPatronymic.value,
@@ -50,7 +45,6 @@ const addUser = async () => {
         roleId: selectedRoleId.value
       });
       
-      // Refresh list and clear form after success
       await fetchUsers();
       clearUserForm();
     } catch (error) {
@@ -72,7 +66,7 @@ const toggleUserStatus = async (userId, userStatus) => {
   }
   if (confirm(mes.value)) {
     try {
-      await axios.delete(`${API_BASE}/User/Удалить пользователя?id=${userId}`);
+      await axios.delete(`${ApiBase}/User/Удалить пользователя?id=${userId}`);
       await fetchUsers();
     } catch (error) {
       console.error('Error toggling User:', error);
@@ -80,13 +74,11 @@ const toggleUserStatus = async (userId, userStatus) => {
   }
 };
 
-// Helper to get role name for display
 const getRoleName = (roleId) => {
   const role = roles.value.find((r) => r.RoleId === roleId);
   return role ? role.RoleName : "Неизвестный";
 };
 
-// Reset form fields
 const clearUserForm = () => {
   newUserName.value = '';
   newUserSurname.value = '';
@@ -150,7 +142,6 @@ onMounted(() => {
             | Почта: {{ user.UserMail }} | Роль: {{ getRoleName(user.UserRoleId) }}
           </span>
           
-          <!-- The button text is dynamic based on the user status -->
           <button @click="toggleUserStatus(user.UserId, user.UserStatus)" class="status-btn">
             {{ user.UserStatus === 'Активен' ? 'Заблокировать' : 'Разблокировать' }}
           </button>
@@ -282,7 +273,7 @@ h2 {
 
 .status-btn {
   padding: 8px 15px;
-  background-color: #6c757d; /* Gray color for "Toggle" action */
+  background-color: #6c757d;
   color: white;
   border: none;
   border-radius: 4px;

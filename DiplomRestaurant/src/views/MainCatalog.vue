@@ -13,21 +13,19 @@ const promoImages = [
 
 const dishList = ref([]);
 const dishTypes = ref([]);
-const selectedType = ref(null); // Tracks which category is clicked
+const selectedType = ref(null);
 
 const selectedDishForModal = ref(null);
 const isModalOpen = ref(false);
 
 const fetchAllData = async () => {
     try {
-        // 1. Fetch both types and dishes simultaneously
         const [typesRes, dishesRes] = await Promise.all([
             axios.get('https://localhost:7212/api/FoodReservation/Получить типы блюд'),
             axios.get('https://localhost:7212/api/FoodReservation/Все блюда')
         ]);
 
-        dishTypes.value = typesRes.data; // Expecting array of { Type_Id, Type_Name }
-        // dishList.value = dishesRes.data; // Expecting array of dishes
+        dishTypes.value = typesRes.data;
 
         dishList.value = dishesRes.data.filter(dish => dish.DishStatus === "В меню");
     } catch (error) {
@@ -35,12 +33,10 @@ const fetchAllData = async () => {
     }
 };
 
-// This computed property filters dishes based on the selected category
 const filteredDishes = computed(() => {
     if (!selectedType.value) {
-        return dishList.value; // Show all if no category selected
+        return dishList.value;
     }
-    // Filter dishes where the dish's dishTypeId matches the selected Type_Id
     return dishList.value.filter(dish => dish.DishTypeId === selectedType.value);
 });
 
@@ -66,25 +62,18 @@ const closeModal = () => {
 
     <h1 class="catalog-title">Наше Меню</h1> 
 
-    <!-- Category Navigation -->
+    <!-- Категории -->
     <div class="category-nav">
         <button 
             @click="selectedType = null" 
             :class="{ active: selectedType === null }"
-            class="category-btn"
-        >
-
-            Все
-        </button>
+            class="category-btn">Все</button>
         <button 
             v-for="type in dishTypes" 
             :key="type.TypeId"
             @click="selectedType = type.TypeId"
             :class="{ active: selectedType === type.TypeId }"
-            class="category-btn"
-        >
-            {{ type.TypeName }}
-        </button>
+            class="category-btn">{{ type.TypeName }}</button>
     </div>
 
     <div class="catalog-container">
@@ -98,7 +87,6 @@ const closeModal = () => {
         @close="closeModal"
     />
       
-      <!-- Show message if category is empty -->
       <div v-if="filteredDishes.length === 0" class="empty-msg">
         В этой категории пока нет блюд.
       </div>
@@ -118,7 +106,6 @@ const closeModal = () => {
   color: #343a40;
 }
 
-/* Navigation Bar Styles */
 .category-nav {
     display: flex;
     justify-content: center;

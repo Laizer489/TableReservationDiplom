@@ -8,7 +8,6 @@ const props = defineProps({
   }
 });
 
-// We can format the date nicely for the user
 const formattedDate = computed(() => {
   const date = new Date(props.reservation.ReservationDate);
   return date.toLocaleString('ru-RU', { 
@@ -49,9 +48,9 @@ const formattedTime = computed(() => {
 
 <style scoped>
 .reminder-card {
-  background-color: #fff3cd; /* Warning Yellow */
+  background-color: #fff3cd;
   border: 1px solid #ffeeba;
-  border-left: 5px solid #ffc107; /* Thick yellow accent */
+  border-left: 5px solid #ffc107;
   padding: 15px;
   border-radius: 8px;
   display: flex;

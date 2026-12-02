@@ -1,7 +1,6 @@
 <script setup>
 import { ref, onMounted, watch } from 'vue';
 import axios from 'axios';
-// You will need to install: npm install chart.js vue-chartjs
 import { Bar } from 'vue-chartjs';
 import { Chart as ChartJS, Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale } from 'chart.js';
 
@@ -9,11 +8,11 @@ ChartJS.register(Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale)
 
 const startDate = ref('');
 const endDate = ref('');
-const tableStats = ref([]); // For the list of tables and their count
+const tableStats = ref([]);
 const chartData = ref(null);
 const loading = ref(false);
 
-const API_BASE_URL = 'https://localhost:7212/api';
+const ApiBase = 'https://localhost:7212/api';
 
 const setInitialDates = () => {
   const now = new Date();
@@ -26,7 +25,7 @@ const setInitialDates = () => {
 
 watch(startDate, (newStart) => {
   if (newStart && endDate.value < newStart) {
-    endDate.value = newContentLoaded; // Reset end date if it becomes invalid
+    endDate.value = newContentLoaded;
   }
 });
 
@@ -35,12 +34,12 @@ const fetchTableStats = async () => {
   
   loading.value = true;
   try {
-    const response = await axios.get(`${API_BASE_URL}/analytics/table-distribution-range`, {
+    const response = await axios.get(`${ApiBase}/analytics/table-distribution-range`, {
       params: { start: startDate.value, end: endDate.value }
     });
     tableStats.value = response.data;
   } catch (error) {
-    console.error("Error fetching table stats:", error);
+    console.error("Ошибка получения данных аналитики:", error);
   } finally {
     loading.value = false;
   }
@@ -48,19 +47,19 @@ const fetchTableStats = async () => {
 
 const fetchYearlyTrend = async () => {
   try {
-    const response = await axios.get(`${API_BASE_URL}/analytics/yearly-trend`);
+    const response = await axios.get(`${ApiBase}/analytics/yearly-trend`);
     chartData.value = {
       labels: response.data.map(item => item.month),
       datasets: [
         {
-          label: 'Total Reservations',
+          label: 'Годоовая аналитика бронирований',
           backgroundColor: '#007bff',
           data: response.data.map(item => item.count)
         }
       ]
     };
   } catch (error) {
-    console.error("Error fetching yearly trend:", error);
+    console.error("Ошибка получения данных аналитики:", error);
   }
 };
 
@@ -74,7 +73,6 @@ onMounted(() => {
   <div class="analytics-container">
     <h2>Аналитика бронирований</h2>
 
-    <!-- Date Filter Section -->
     <div class="filter-card">
       <label>Выберите период:</label>
        <input type="date" v-model="startDate" :max="endDate" />
@@ -83,7 +81,6 @@ onMounted(() => {
     </div>
 
     <div class="dashboard-grid">
-      <!-- Table Specific Stats (List) -->
       <div class="stats-card">
         <h3>Детализация по столам</h3>
         <p class="info-text">Покажите количество бронирований за выбранный период.</p>

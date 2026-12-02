@@ -2,9 +2,8 @@
 import { ref, onMounted } from 'vue';
 import axios from 'axios';
 
-const API_BASE_URL = 'https://localhost:7212/api';
+const ApiBase = 'https://localhost:7212/api';
 
-// State for Form
 const newDishName = ref('');
 const newDishPrice = ref(0);
 const selectedDishtypeId = ref('');
@@ -12,7 +11,6 @@ const newImageName = ref('');
 const newDishContent = ref('');
 const newDishDescription = ref('');
 
-// State for Lists
 const dishTypes = ref([]);
 const dishes = ref([]);
 
@@ -21,10 +19,9 @@ onMounted(() => {
   fetchDishes();
 });
 
-// Fetch data from API
 const fetchDishes = async () => {
   try {
-    const response = await axios.get(`${API_BASE_URL}/FoodReservation/Все блюда`);
+    const response = await axios.get(`${ApiBase}/FoodReservation/Все блюда`);
     dishes.value = response.data;
   } catch (error) {
     console.error('Error fetching dishes:', error);
@@ -33,7 +30,7 @@ const fetchDishes = async () => {
 
 const fetchDishTypes = async () => {
   try {
-    const response = await axios.get(`${API_BASE_URL}/FoodReservation/Получить типы блюд`);
+    const response = await axios.get(`${ApiBase}/FoodReservation/Получить типы блюд`);
     dishTypes.value = response.data;
   } catch (error) {
     console.error('Error fetching dishtypes:', error);
@@ -43,7 +40,7 @@ const fetchDishTypes = async () => {
 const addDish = async () => {
   if (newDishName.value && newDishPrice.value && selectedDishtypeId.value) {
     try {
-      await axios.post(`${API_BASE_URL}/FoodReservation/Добавить блюдо`, { 
+      await axios.post(`${ApiBase}/FoodReservation/Добавить блюдо`, { 
           name: newDishName.value,
           price: newDishPrice.value,
           typeId: selectedDishtypeId.value,
@@ -53,22 +50,21 @@ const addDish = async () => {
               });
       console.log("New Dish Added!");
       clearDishForm();
-      fetchDishes(); // Refresh list
+      fetchDishes();
     } catch (error) {
       console.error('Error adding Dish:', error);
     }
   }
 };
 
-// Toggle Status (Remove/Return to Menu)
 const toggleDishStatus = async (dish) => {
   const newStatus = dish.dishStatus === 'В меню' ? 'Не в меню' : 'В меню';
   try {
-    await axios.put(`${API_BASE_URL}/FoodReservation/Изменить Статус?id=${dish.DishId}`)
+    await axios.put(`${ApiBase}/FoodReservation/Изменить Статус?id=${dish.DishId}`)
     fetchDishes();
-    console.log(`succesfully changed status for ${dish.DishName}`);
+    console.log(`Статус ${dish.DishName} успешно изменён`);
   } catch (error) {
-    console.error('Error updating status:', error);
+    console.error('Ошибка изменения статуса:', error);
     alert('Не удалось изменить статус');
   }
 };
@@ -89,7 +85,6 @@ const handleImageError = (event) => {
 
 <template>
   <div class="menu-manager-container">
-    <!-- Form Section - Updated to match User style -->
     <div class="user-section">
       <h3>Добавить блюдо</h3>
       <div class="add-dish-form">
@@ -118,7 +113,7 @@ const handleImageError = (event) => {
       </div>
     </div>
 
-    <!-- Cards List Section -->
+    <!-- Карточка блюда -->
     <div class="dishes-grid">
       <div v-for="dish in dishes" :key="dish.DishId" class="dish-card" :class="{ 'out-of-menu': dish.DishStatus !== 'В меню' }">
         <div class="card-image">
@@ -149,13 +144,11 @@ h2 {
   color: #444;
 }
 
-/* Main Container */
 .menu-manager-container {
   padding: 20px;
   font-family: sans-serif;
 }
 
-/* Replicating the User Section style for the Form */
 .user-section {
   margin-bottom: 30px;
   padding: 20px;
@@ -172,7 +165,6 @@ h2 {
   padding-bottom: 10px;
 }
 
-/* The Grid Layout for the form inputs */
 .add-dish-form {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -188,7 +180,6 @@ h2 {
   padding-right: 10px;
 }
 
-/* Matching the input styles from the user page */
 .add-dish-form input, 
 .add-dish-form select {
   padding: 10px;
@@ -197,7 +188,6 @@ h2 {
   width: 95%;
 }
 
-/* Button spanning full width of the grid */
 .btn-add {
   grid-column: 1 / -1;
   margin-top: 10px;
@@ -215,14 +205,12 @@ h2 {
   background-color: #218838;
 }
 
-/* Grid for Cards */
 .dishes-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 20px;
 }
 
-/* Card Styling */
 .dish-card {
   border: 1px solid #ddd;
   border-radius: 8px;
@@ -257,7 +245,6 @@ h2 {
 .card-content .description { font-size: 0.85rem; color: #666; margin: 5px 0; }
 .card-content .composition { font-size: 0.75rem; color: #999; }
 
-/* Button Styles */
 .btn-remove {
   width: 100%;
   padding: 8px;

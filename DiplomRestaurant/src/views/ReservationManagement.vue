@@ -4,7 +4,7 @@ import axios from 'axios';
 
 const reservations = ref([]); 
 const isLoading = ref(false);
-const API_BASE_URL = 'https://localhost:7212/api/Reservation';
+const ApiBase = 'https://localhost:7212/api/Reservation';
 
 const formatDateTime = (dateTimeString) => {
   const options = { year: 'numeric', month: '2-digit', day: '2-digit' };
@@ -18,7 +18,7 @@ const getCustomerName = (customerId) => {
 const fetchReservations = async () => {
   isLoading.value = true;
   try {
-    const response = await axios.get(`${API_BASE_URL}/Получить%20брони`);
+    const response = await axios.get(`${ApiBase}/Получить%20брони`);
     const allReservations = response.data;
     
     const today = new Date();
@@ -32,22 +32,19 @@ const fetchReservations = async () => {
       const resDate = new Date(res.ReservationDate);
       if (resDate < today || resDate >= nextWeek) return;
 
-      // The fingerprint is the "Key" to the booking
       const fingerprint = `${res.ReservationDate}_${res.ReservationStartTime}_${res.ReservationUserPhone}`;
       
       if (!groups[fingerprint]) {
         groups[fingerprint] = {
-          id: res.ReservationId, // This is the ID of the first entry
+          id: res.ReservationId,
           date: res.ReservationDate,
           time: res.ReservationStartTime,
           phone: res.ReservationUserPhone,
           userDisplay: getCustomerName(res.ReservationUserId),
           status: res.ReservationStatus,
-          // We store all rows in an array so we can see all tables
           rows: [] 
         };
       }
-      // Add every table/row to this group
       groups[fingerprint].rows.push(res);
     });
 
@@ -59,20 +56,13 @@ const fetchReservations = async () => {
   }
 };
 
-// NEW: The function now loops through ALL rows in the group
 const confirmGroupReservation = async (group) => {
   isLoading.value = true;
   try {
-    // We loop through every reservation row in this group
-    // This ensures all tables in the group are updated to "Подтверждён"
     const promises = group.rows.map(row => {
-      return axios.put(`${API_BASE_URL}/Обновление%20статуса?id=${row.ReservationId}&status=${encodeURIComponent("Подтверждён")}`);
+      return axios.put(`${ApiBase}/Обновление%20статуса?id=${row.ReservationId}&status=${encodeURIComponent("Подтверждён")}`);
     });
-
-    // Wait for all API calls to finish
     await Promise.all(promises);
-    
-    // Refresh the list so the UI updates
     await fetchReservations();
   } catch (error) {
     console.error('Ошибка подтверждения группы:', error);
@@ -97,7 +87,6 @@ onMounted(() => {
         Нет бронирований на следующую неделю.
       </div>
 
-      <!-- The Loop is now over groups -->
       <div v-for="group in reservations" :key="group.id" class="reservation-card">
         <div class="card-header">
           <span class="card-date">{{ formatDateTime(group.date) }}</span>
@@ -117,7 +106,6 @@ onMounted(() => {
         </div>
 
         <div class="card-footer">
-          <!-- Clicking this confirms the ENTIRE group -->
           <button @click="confirmGroupReservation(group)" :disabled="group.status === 'Подтверждён'">
             {{ group.status === 'Подтверждён' ? 'Подтверждено' : 'Подтвердить заказ' }}
           </button>
@@ -170,7 +158,7 @@ onMounted(() => {
 
 .table-info {
   font-weight: bold;
-  color: #d9534f; /* Red color for table numbers */
+  color: #d9534f;
 }
 
 .small-text {

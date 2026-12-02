@@ -5,7 +5,6 @@ const props = defineProps({
     images: {
         type: Array,
         required: true,
-        // Expecting array of strings: ['url1', 'url2']
     }
 });
 
@@ -24,9 +23,8 @@ const goToSlide = (index) => {
     currentIndex.value = index;
 };
 
-// Auto-play logic
 onMounted(() => {
-    intervalId = setInterval(nextSlide, 5000); // Changes every 5 seconds
+    intervalId = setInterval(nextSlide, 5000);
 });
 
 onUnmounted(() => {
@@ -46,11 +44,9 @@ onUnmounted(() => {
                 <img :src="img" alt="Restaurant Promo" class="slide-image" />
             </div>
 
-            <!-- Navigation Arrows -->
             <button class="arrow prev" @click="prevSlide" aria-label="Previous slide">❮</button>
             <button class="arrow next" @click="nextSlide" aria-label="Next slide">❯</button>
 
-            <!-- Dots/Indicators -->
             <div class="dots">
                 <span 
                     v-for="(_, index) in images" 
@@ -77,7 +73,7 @@ onUnmounted(() => {
 
 .slider-wrapper {
     position: relative;
-    height: 400px; /* Adjust height as needed */
+    height: 400px;
 }
 
 .slide {
@@ -97,7 +93,7 @@ onUnmounted(() => {
 .slide-image {
     width: 100%;
     height: 100%;
-    object-fit: cover; /* This ensures image fills the area without stretching */
+    object-fit: cover;
 }
 
 .arrow {
@@ -146,7 +142,6 @@ onUnmounted(() => {
     transform: scale(1.2);
 }
 
-/* Responsive adjustment */
 @media (max-width: 768px) {
     .slider-wrapper {
         height: 250px;

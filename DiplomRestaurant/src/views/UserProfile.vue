@@ -15,13 +15,12 @@ const loadingReservations = ref(false);
 const errorReservations = ref(null);
 const userId = ref($cookies.get('user_id'));
 
-// Base API URL for easier maintenance
-const API_BASE = 'https://localhost:7212/api';
+const ApiBase = 'https://localhost:7212/api';
 
 const payReservation = async (reservationese) => {
   try {
     for (const res of reservationese){
-      await axios.put(`${API_BASE}/Reservation/Обновление статуса?id=${res.ReservationId}&status=Оплачен`);
+      await axios.put(`${ApiBase}/Reservation/Обновление статуса?id=${res.ReservationId}&status=Оплачен`);
     }
     
     alert('Оплата прошла успешно!');
@@ -34,7 +33,7 @@ const payReservation = async (reservationese) => {
 
 const fetchUserData = async () => {
   try {
-    const response = await axios.get(`${API_BASE}/User/Получить пользователя по ID?id=${userId.value}`);
+    const response = await axios.get(`${ApiBase}/User/Получить пользователя по ID?id=${userId.value}`);
     userData.value = response.data;
   } catch (error) {
     console.error('Ошибка получения данных пользователя:', error);
@@ -45,7 +44,7 @@ const fetchReservationHistory = async () => {
   loadingReservations.value = true;
   errorReservations.value = null;
   try {
-    const response = await axios.get(`${API_BASE}/Reservation/Получить бронь пользователя?userId=${userId.value}`);
+    const response = await axios.get(`${ApiBase}/Reservation/Получить бронь пользователя?userId=${userId.value}`);
     const activeReservations = response.data.filter(res => res.ReservationStatus !== 'Отменён');
     
     const groups = {};
@@ -84,7 +83,7 @@ const handleCancelReservation = async (group) => {
   try {
     for (const res of group)
     {
-      await axios.put(`${API_BASE}/Reservation/Обновление статуса?id=${res.ReservationId}&status=Отменён`);
+      await axios.put(`${ApiBase}/Reservation/Обновление статуса?id=${res.ReservationId}&status=Отменён`);
     }
     alert('Бронирование успешно отменено!');
     await fetchReservationHistory();
@@ -101,14 +100,12 @@ const logout = () => {
   router.push('/Catalog');
 };
 
-// Lifecycle hook: Load data when component mounts
 onMounted(() => {
   if (userId.value) {
     fetchUserData();
     fetchReservationHistory();
   } else {
     console.error('Пользователь не найден в cookies');
-    // router.push('/Login'); // Optional: redirect to login
   }
 });
 </script>

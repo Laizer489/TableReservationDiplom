@@ -2,7 +2,7 @@ vue
 <script setup>
 import { computed } from 'vue';
 import ReservationItem from './ReservationItem.vue';
-import UpcomingReminder from './mondal_windows/UpcomingReminder.vue'; // Import the new component
+import UpcomingReminder from './mondal_windows/UpcomingReminder.vue';
 
 const props = defineProps({
   reservations: {

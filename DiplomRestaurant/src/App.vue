@@ -6,20 +6,14 @@ import Modal_Authoriztion from '../Components/mondal_windows/Modal_Authoriztion.
 import Modal_Registration from '../Components/mondal_windows/Modal_Registration.vue';
 import { user_model } from '../Models/user_model';
 
-// Inject cookies from the global properties
 const cookies = inject<VueCookies>('$cookies');
 const router = useRouter();
 const route = useRoute();
 
-// Reactive State
 const modalVisible = ref(false);
 const showRegistration = ref(false);
 const user = ref(user_model);
 
-/**
- * Handles successful login
- * @param {Object} data - The user data returned from API
- */
 const handleSuccess = (data) => {
   console.log("Login successful for:", data.UserName);
   modalVisible.value = false;
@@ -67,14 +61,12 @@ const closeModal = () => {
         <RouterLink to="/AdminPage">Работа</RouterLink>
       </div>
       
-      <!-- Profile Icon -->
       <button 
         id="profile-icon" 
         @click="toggleModal" 
         title="Авторизироваться"
       ></button>
 
-      <!-- Auth Modal -->
       <Modal_Authoriztion
         :show="modalVisible && !showRegistration"
         @close="closeModal"
@@ -82,7 +74,6 @@ const closeModal = () => {
         @register="toggleRegistration" 
       />
 
-      <!-- Registration Modal -->
       <Modal_Registration
         :show="modalVisible && showRegistration"
         @close="closeModal" 
@@ -115,7 +106,7 @@ const closeModal = () => {
   top: 0;
   z-index: 1000;
   display: flex;
-  justify-content: flex-end; /* Aligns profile icon to the right */
+  justify-content: flex-end;
 }
 
 .MainPanel {
@@ -165,7 +156,7 @@ const closeModal = () => {
 
 .MainPanel img {
   margin: 0 20px; 
-  height: 500px; /* Adjust as needed */
+  height: 500px;
   max-height: 50px;
   object-fit: contain;
 }

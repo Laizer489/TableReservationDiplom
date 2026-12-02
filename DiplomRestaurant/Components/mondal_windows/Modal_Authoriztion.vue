@@ -3,17 +3,14 @@ import { ref, inject } from 'vue';
 import axios from 'axios';
 import { VueCookies } from 'vue-cookies';
 
-// Define Props and Emits
 const props = defineProps({
   show: { type: Boolean, required: true }
 });
 
 const emit = defineEmits(['close', 'success', 'register']);
 
-// Dependencies
 const cookies = inject<VueCookies>('$cookies');
 
-// State
 const loginOrEmail = ref('');
 const password = ref('');
 const message = ref('');
@@ -21,7 +18,6 @@ const error = ref(false);
 const success = ref(false);
 const loading = ref(false);
 
-// Reset state when modal closes or opens
 const clearState = () => {
   loginOrEmail.value = '';
   password.value = '';
@@ -161,7 +157,7 @@ input {
   font-size: 16px;
   border: 1px solid #ccc;
   border-radius: 4px;
-  box-sizing: border-box; /* Essential for correct width */
+  box-sizing: border-box;
 }
 
 button {
@@ -176,10 +172,6 @@ button {
   margin-top: 15px;
   transition: background 0.2s;
 }
-
-/* button:hover {
-  background-color: #218838;
-} */
 
 button:disabled {
   background-color: #6c757d;

@@ -3,17 +3,16 @@ import { ref, computed, onMounted, watch } from 'vue';
 import axios from 'axios';
 import cookies from 'vue-cookies';
 
-// --- Reactive State (Composition API) ---
-const reservationIdsToPay = ref([]); // Holds IDs for the payment loop
-const prs = ref(0); // Person number
-const tme = ref(''); // time
-const dte = ref(''); // date
-const pne = ref(''); // phone number
+const reservationIdsToPay = ref([]);
+const prs = ref(0); // Кол-во человек
+const tme = ref(''); // Время
+const dte = ref(''); // Дата
+const pne = ref(''); // Номер телефона
 
-const selected = ref([]); // list of selected tables
-const tableList = ref([]); // list of tables
-const unavailableMessage = ref(''); // message
-const messageColor = ref('black'); // color of the message
+const selected = ref([]); // Список выбранных столов
+const tableList = ref([]); // Список столов
+const unavailableMessage = ref('');
+const messageColor = ref('black');
 
 const selectedType = ref(null); 
 const dishTypes = ref([]); 
@@ -24,18 +23,16 @@ const filteredDishes = computed(() => {
     return dishes.value.filter(dish => dish.DishTypeId === selectedType.value);
 });
 
-// --- MODAL STATES ---
 const showMenuModal = ref(false);
-const dishes = ref([]); // To store available dishes from API
-const selectedDishes = ref([]); // Dishes the user wants to order
-const currentReservationIdForOrder = ref(null); // The ID from the newly created reservation
+const dishes = ref([]);
+const selectedDishes = ref([]);
+const currentReservationIdForOrder = ref(null);
 
 const showPaymentModal = ref(false);
 const lastReservationId = ref(null);
 const isProcessingPayment = ref(false);
 const isProcessingOrder = ref(false);
 
-// --- Methods ---
 const fetchCategories = async () => {
     try {
         const response = await axios.get('https://localhost:7212/api/FoodReservation/Получить типы блюд');
@@ -72,16 +69,6 @@ const availableTables = computed(() => {
 const clearMessage = () => {
     unavailableMessage.value = '';
     messageColor.value = 'black';
-};
-
-const getType = async (typeId) => {
-    try {
-        const response = await axios.get(`https://localhost:7212/api/TableReservationMain/Получить тип по идентификатору?id=${typeId}`);
-        return response.data.TypeName;
-    } catch (e) {
-        console.error("Ошибка при получении Типа стола:", e);
-        return "Unknown";
-    }
 };
 
 const fetchTables = async () => {
@@ -163,7 +150,7 @@ const newReservation = async () => {
             showPaymentModal.value = true;
         }
     } catch (error) {
-        console.error('Error adding Reservations:', error);
+        console.error('Ошибка бронирования:', error);
         messageColor.value = 'red';
         unavailableMessage.value = "Ошибка при создании брони.";
     } finally {
@@ -193,9 +180,9 @@ const processPayment = async () => {
         messageColor.value = 'green';
         unavailableMessage.value = "Все оплаты прошли успешно! Столы забронированы.";
         showPaymentModal.value = false;
-        reservationIdsToPay.value = []; // Clear after success
+        reservationIdsToPay.value = [];
     } catch (error) {
-        console.error("Payment Error:", error);
+        console.error("Ошибка оплаты:", error);
         messageColor.value = 'red';
         unavailableMessage.value = "Ошибка при проведении одной из оплат.";
     } finally {
@@ -216,7 +203,6 @@ const toggleTable = (tableObj) => {
     
     if (prs.value > 0 && currentTotalCapacity < prs.value) {
         messageColor.value = 'orange';
-        // This tells the user exactly how many more seats they need to add!
         unavailableMessage.value = `Внимание: Текущая вместимость: ${currentTotalCapacity}. Нужно добавить еще ${prs.value - currentTotalCapacity} мест.`;
     } else if (prs.value > 0 && currentTotalCapacity >= prs.value) {
         messageColor.value = 'green';
@@ -239,7 +225,6 @@ onMounted(async () => {
 
 const fetchDishes = async () => {
     try {
-        // Replace with your actual endpoint to get dishes that are "В меню"
         const response = await axios.get('https://localhost:7212/api/FoodReservation/Все блюда');
         dishes.value = response.data;
     } catch (e) {
@@ -274,7 +259,6 @@ const submitOrder = async () => {
 
         await Promise.all(dishPromises);
 
-        // SUCCESS: Close menu and IMMEDIATELY open payment
         showMenuModal.value = false;
         showPaymentModal.value = true; 
         alert("Заказ добавлен! Теперь вы можете завершить оплату стола.");
@@ -350,27 +334,19 @@ const submitOrder = async () => {
     <h3 class="menu-title">Меню ресторана</h3>
     <p class="menu-subtitle">Закажите блюда к вашему столу заранее!</p>
     
-    <!-- NEW CATEGORY NAVIGATION -->
     <div class="category-nav">
         <button 
             @click="selectedType = null" 
             :class="{ active: selectedType === null }"
-            class="category-btn"
-        >
-            Все
-        </button>
+            class="category-btn">Все</button>
         <button 
             v-for="type in dishTypes" 
             :key="type.TypeId"
             @click="selectedType = type.TypeId"
             :class="{ active: selectedType === type.TypeId }"
-            class="category-btn"
-        >
-            {{ type.TypeName }}
-        </button>
+            class="category-btn">{{ type.TypeName }}</button>
     </div>
 
-    <!-- THE CATALOG GRID -->
     <div class="catalog-container">
         <div 
             v-for="dish in filteredDishes" 
@@ -385,7 +361,6 @@ const submitOrder = async () => {
             </div>
         </div>
 
-        <!-- Show message if category is empty -->
         <div v-if="filteredDishes.length === 0" class="empty-msg">
             В этой категории пока нет блюд.
         </div>
@@ -505,7 +480,6 @@ const submitOrder = async () => {
   text-align: center;
 }
 
-/* MODAL STYLES */
 .modal-overlay {
   position: fixed;
   top: 0;
@@ -569,7 +543,6 @@ const submitOrder = async () => {
   background: #5a6268;
 }
 
-/* Disable button state */
 button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
@@ -589,10 +562,9 @@ button:disabled {
     font-weight: bold;
 }
 
-/* The Grid Layout */
 .tables-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr); /* 3 columns of tables */
+    grid-template-columns: repeat(3, 1fr);
     gap: 10px;
     background: #f8f9fa;
     padding: 10px;
@@ -600,7 +572,6 @@ button:disabled {
     border: 1px solid #ddd;
 }
 
-/* The Individual Table Card */
 .table-card {
     display: flex;
     flex-direction: column;
@@ -612,7 +583,7 @@ button:disabled {
     border-radius: 8px;
     cursor: pointer;
     transition: all 0.2s ease;
-    user-select: none; /* Prevents text highlighting while clicking */
+    user-select: none;
 }
 
 .table-number {
@@ -626,7 +597,6 @@ button:disabled {
     text-transform: uppercase;
 }
 
-/* When a user clicks/selects a table */
 .table-card.is-selected {
     background-color: #007bff;
     border-color: #0056b3;
@@ -639,21 +609,18 @@ button:disabled {
     color: #e0e0e0;
 }
 
-/* Disable button if no table selected */
 .submit-button:disabled {
     background-color: #ccc;
     cursor: not-allowed;
     opacity: 0.7;
 }
 
-/* Small responsive tweak */
 @media (max-width: 350px) {
     .tables-grid {
         grid-template-columns: repeat(2, 1fr);
     }
 }
 
-/* NEW: MENU MODAL STYLES */
 .menu-modal {
     max-width: 450px;
     width: 95%;
@@ -708,7 +675,6 @@ button:disabled {
     margin-bottom: 15px;
 }
 
-/* Ensure the overlay covers everything */
 .modal-overlay {
     z-index: 2000;
 }
@@ -744,7 +710,6 @@ button:disabled {
     box-shadow: 0 4px 8px rgba(0,0,0,0.2);
 }
 
-/* Adjusted Catalog Grid for the Modal size */
 .catalog-container {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); 

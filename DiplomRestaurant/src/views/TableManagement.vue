@@ -2,52 +2,46 @@
 import { ref, onMounted } from 'vue';
 import axios from 'axios';
 
-// --- State (Replaces 'data' and external variables) ---
 const tables = ref([]);
 const newTableCapacity = ref('');
 const selectedTableType = ref('');
 const tablePlace = ref("");
 const tableTypes = ref([]);
 
-// --- API Base URL ---
-const API_BASE = 'https://localhost:7212/api/TableReservationMain';
+const ApiBase = 'https://localhost:7212/api/TableReservationMain';
 
-// --- Methods ---
 const fetchTables = async () => {
   try {
-    const response = await axios.get(`${API_BASE}/Получить столы`);
+    const response = await axios.get(`${ApiBase}/Получить столы`);
     tables.value = response.data;
   } catch (error) {
     console.error('Error fetching tables:', error);
   }
 };
 
-// Fetch available table types (for the dropdown)
 const fetchTableTypes = async () => {
   try {
-    const response = await axios.get(`${API_BASE}/Получить типы`);
+    const response = await axios.get(`${ApiBase}/Получить типы`);
     tableTypes.value = response.data;
   } catch (error) {
     console.error('Error fetching table types:', error);
   }
 };
 
-// Add a new table
 const addTable = async () => {
   if (newTableCapacity.value && selectedTableType.value && tablePlace.value) {
     try {
-      await axios.post(`${API_BASE}/Новый стол`, {
+      await axios.post(`${ApiBase}/Новый стол`, {
         tableCapacity: newTableCapacity.value,
         tableTypeId: selectedTableType.value,
         tablePlace: tablePlace.value,
       });
-      // Reset form and refresh list
       newTableCapacity.value = '';
       tablePlace.value = '';
       selectedTableType.value = '';
       fetchTables(); 
     } catch (error) {
-      console.error('Error adding table:', error);
+      console.error('Ошибка добавления стола:', error);
     }
   } else {
     alert("Пожалуйста заполните все поля");
@@ -57,21 +51,19 @@ const addTable = async () => {
 // Delete a table
 const updateTableStatus = async (tableId) => {
   try {
-    await axios.put(`${API_BASE}/Удалить стол?id=${tableId}`);
+    await axios.put(`${ApiBase}/Удалить стол?id=${tableId}`);
     fetchTables();
   } catch (error) {
-    console.error('Error updating table status:', error);
+    console.error('Ошибка обновления статуса:', error);
     alert("Ошибка при обновлении статуса");
   }
 };
 
-// Helper to find Type Name for display
 const getTableName = (id) => {
   const type = tableTypes.value.find((t) => t.TypeId == id);
   return type ? type.TypeName : "Unknown";
 };
 
-// --- Lifecycle Hook ---
 onMounted(() => {
   fetchTables();
   fetchTableTypes();
@@ -82,7 +74,7 @@ onMounted(() => {
   <div class="container">
     <h2 class="title">Менеджер столов</h2>
 
-    <!-- Add New Table Section -->
+    <!-- Форма добавления стола -->
     <div class="section add-table-section">
       <h3 class="section-title">Добавить новый стол</h3>
       <div class="add-table-form">
@@ -104,7 +96,7 @@ onMounted(() => {
       </div>
     </div>
 
-    <!-- Existing Tables List -->
+    <!-- Список столов -->
     <div class="section existing-tables-section">
       <h3 class="section-title">Существующие столы</h3>
       <div class="existing-tables-list">
@@ -122,18 +114,12 @@ onMounted(() => {
               <button 
                 v-if="table.tableStatus === 'В зале'" 
                 @click="updateTableStatus(table.tableId)"
-                class="btn-reserve"
-              >
-                Убрать в запас
-              </button>
+                class="btn-reserve">Убрать в запас</button>
 
               <button 
                 v-else 
                 @click="updateTableStatus(table.tableId)"
-                class="btn-return"
-              >
-                Вернуть в зал
-              </button>
+                class="btn-return">Вернуть в зал</button>
             </div>
           </li>
         </ul>
@@ -214,7 +200,6 @@ h2 {
   background-color: #218838;
 }
 
-/* Список существующих таблиц */
 .existing-tables-list ul {
   list-style: none;
   padding: 0;
@@ -237,19 +222,19 @@ h2 {
 }
 
 .existing-tables-list li span {
-  flex-grow: 1; /* Позволяет тексту занимать доступное пространство */
+  flex-grow: 1;
   margin-right: 15px;
 }
 
 .existing-tables-list button {
   padding: 8px 15px;
-  background-color: #dc3545; /* Красный для удаления */
+  background-color: #dc3545;
   color: white;
   border: none;
   border-radius: 4px;
   cursor: pointer;
   transition: background-color 0.3s ease;
-  flex-shrink: 0; /* Предотвращает сжатие кнопки */
+  flex-shrink: 0;
 }
 
 .existing-tables-list button:hover {
@@ -298,9 +283,8 @@ h2 {
   background-color: #fff;
 }
 
-/* Styling based on status */
-.status-reserve { background-color: #fff3cd; } /* Light yellow for reserved */
-.status-hall { background-color: #d4edda; }     /* Light green for in hall */
+.status-reserve { background-color: #fff3cd; }
+.status-hall { background-color: #d4edda; }
 
 .table-info {
   flex-grow: 1;

@@ -18,7 +18,6 @@ export default {
     <p><strong>Отчество:</strong> {{ userData.UserPatronomic }}</p>
     <p><strong>Телефон:</strong> {{ userData.UserPhone }}</p>
     <p><strong>Email:</strong> {{ userData.UserMail }}</p>
-    <!-- Пароль отображать не рекомендуется -->
   </div>
   <div v-else>
     <p>Данные пользователя не загружены.</p>

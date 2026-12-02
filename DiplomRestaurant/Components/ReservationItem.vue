@@ -1,7 +1,6 @@
 <script setup>
 import { computed } from 'vue';
 
-// Define props
 const props = defineProps({
   reservation: {
     type: Object,
@@ -9,10 +8,8 @@ const props = defineProps({
   }
 });
 
-// Define emits
 const emit = defineEmits(['cancel', 'pay']);
 
-// Logic for disabling the button
 const isCancelDisabled = computed(() => {
   const allowedStatusesToCancel = ['Не оплачен', 'Оплачен'];
   return !allowedStatusesToCancel.includes(props.reservation.ReservationStatus);
@@ -42,14 +39,12 @@ const handlePay = () => {
     <p>Статус: {{ reservation.ReservationStatus }}</p>
     
     <div class="group-details">
-       <!-- You can list individual tables here if you want -->
        <small v-for="item in reservation.items" :key="item.ReservationId">
          Стол №{{ item.ReservationTableId }}
        </small>
     </div>
     
     <div class="actions">
-      <!-- Cancel Button -->
       <button
         @click="handleCancel"
         :disabled="isCancelDisabled"
@@ -113,7 +108,7 @@ button:disabled {
 }
 
 .btn-pay {
-  background-color: #2ecc71; /* Green color for payment */
+  background-color: #2ecc71;
   color: white;
   border: none;
   padding: 8px 15px;
@@ -131,16 +126,16 @@ button:disabled {
 }
 
 .status.не_оплачен {
-  color: #e67e22; /* Orange for unpaid */
+  color: #e67e22;
   font-weight: bold;
 }
 
 .status.оплачен {
-  color: #27ae60; /* Green for paid */
+  color: #27ae60;
 }
 
 .group-item {
-  border: 2px solid #2ecc71; /* Green border to signify a group/batch */
+  border: 2px solid #2ecc71;
   background-color: #f0fff4;
 }
 .group-header {

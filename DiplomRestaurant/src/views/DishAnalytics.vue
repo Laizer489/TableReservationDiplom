@@ -3,7 +3,7 @@ import { ref, onMounted, computed, watch } from 'vue';
 import axios from 'axios';
 
 // Replace with your actual API Base URL
-const API_BASE_URL = 'https://localhost:7212/api'; 
+const ApiBase = 'https://localhost:7212/api'; 
 
 const startDate = ref('');
 const endDate = ref('');
@@ -21,7 +21,7 @@ const fetchAnalytics = async () => {
   error.value = null;
   
   try {
-    const response = await axios.get(`${API_BASE_URL}/analytics/get-dishAnalytics`, {
+    const response = await axios.get(`${ApiBase}/analytics/get-dishAnalytics`, {
       params: { 
         start: startDate.value, 
         end: endDate.value 
