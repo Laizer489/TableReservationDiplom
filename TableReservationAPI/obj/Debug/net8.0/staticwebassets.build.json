@@ -1,0 +1,11 @@
+{
+  "Version": 1,
+  "Hash": "YjUMVQg6xaq4RWsMpkSUdImGS9LJe6Cm8CsDBJ3A9oI=",
+  "Source": "TableReservationAPI",
+  "BasePath": "_content/TableReservationAPI",
+  "Mode": "Default",
+  "ManifestType": "Build",
+  "ReferencedProjectsConfiguration": [],
+  "DiscoveryPatterns": [],
+  "Assets": []
+}

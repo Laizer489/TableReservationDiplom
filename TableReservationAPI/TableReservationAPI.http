@@ -1,0 +1,6 @@
+@TableReservationAPI_HostAddress = http://localhost:5004
+
+GET {{TableReservationAPI_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
